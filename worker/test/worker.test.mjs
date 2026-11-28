@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import {
+    computeHazenTopPct,
     computeHybridCalibration,
     EMPIRICAL_FULL_N,
     HYBRID_START_N,
     isAllowedOrigin,
+    sanitizeNickname,
+    validateFunnelEvent,
+    validateRoomEntryPayload,
     validateRunPayload,
+    verifyHostToken,
 } from '../src/index.js';
 
 test('W-01: Origin allowlist accepts wonderpick.github.io & localhost, rejects arbitrary domains', () => {
@@ -51,11 +59,33 @@ test('W-03: Bayesian hybrid calibration transitions smoothly from scientific_pri
 });
 
 
-import { computeHazenTopPct } from '../src/index.js';
-
 test('W-04 (L3 Ratchet): Hazen mid-rank percentile never flags #1/1 as TOP 99.9%', () => {
     assert.equal(computeHazenTopPct(0, 1), 50.0);
     assert.equal(computeHazenTopPct(0, 100), 0.5);
     assert.equal(computeHazenTopPct(99, 100), 99.5);
     assert.ok(computeHazenTopPct(0, 5) < 20);
+});
+
+test('W-05 (v8.0 Rooms + Funnel Validators & L3 Security Ratchet): Nickname XSS, room entry bounds, hostToken rematch auth, round skew, and POST rate limiting', () => {
+    assert.equal(sanitizeNickname('<script>지수</script>', 'Player'), 'script지수/scr');
+    assert.equal(sanitizeNickname('   ', '익명'), '익명');
+    assert.equal(validateRoomEntryPayload({ nickname: '철수', brainAge: 24, topPct: 8, r1Lv: 11, r2Lv: 10, r3Lv: 9, archetype: 'apex_sensor' }).ok, true);
+    assert.equal(validateRoomEntryPayload({ nickname: '철수', brainAge: 99, topPct: 8 }).ok, false);
+    assert.equal(validateFunnelEvent({ event: 'share', src: 'kakao' }).ok, true);
+    assert.equal(validateFunnelEvent({ event: 'share', src: 'kakao_win' }).data.src, 'kakao_win');
+    assert.equal(validateFunnelEvent({ event: 'evil_drop_table', src: 'kakao' }).ok, false);
+
+    // Host token constant-time check
+    const tok = '0123456789abcdef0123456789abcdef';
+    assert.equal(verifyHostToken(tok, tok), true);
+    assert.equal(verifyHostToken(tok, '0123456789abcdef0123456789abcde0'), false);
+    assert.equal(verifyHostToken('', ''), false);
+    assert.equal(verifyHostToken(tok, ''), false);
+
+    // Static L3 ratchets on Worker routes
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const idxSrc = fs.readFileSync(path.join(dir, '..', 'src', 'index.js'), 'utf8');
+    const rmSrc = fs.readFileSync(path.join(dir, '..', 'src', 'rooms.js'), 'utf8');
+    assert.ok(idxSrc.includes("url.pathname.startsWith('/api/rooms')") && idxSrc.includes('checkRateLimit(request)'), 'Worker must enforce checkRateLimit on POST /api/rooms* & /api/event');
+    assert.ok(rmSrc.includes('HOST_AUTH_REQUIRED') && rmSrc.includes('ROUND_CHANGED'), 'Worker must enforce hostToken on rematch (403) and roundNum skew check on entry (409)');
 });

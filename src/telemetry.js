@@ -23,12 +23,123 @@ export function getTierMeta(topPercent) {
 export function buildLocalizedShareUrl({ lang = 'en', brainAge = 28, token = '', src = '' }) {
     const safeLang = ['en', 'ko', 'ja', 'es', 'zh'].includes(lang) ? lang : 'en';
     const clampedAge = Math.max(18, Math.min(72, Math.round(Number(brainAge) || 28)));
-    const safeSrc = ['kakao', 'instagram', 'x', 'threads', 'line', 'wa', 'copy'].includes(src) ? src : '';
+    const safeSrc = ['kakao', 'instagram', 'x', 'threads', 'line', 'wa', 'copy', 'room', 'live'].includes(src) ? src : '';
     const qs = [];
     if (token) qs.push(`c=${encodeURIComponent(token)}`);
     if (safeSrc) qs.push(`src=${encodeURIComponent(safeSrc)}`);
     const suffix = qs.length > 0 ? `?${qs.join('&')}` : '';
     return `${CANONICAL_BASE}/${safeLang}/${clampedAge}/${suffix}`;
+}
+
+export function buildRoomShareUrl({ lang = 'en', code, mode = 'group', src = '' }) {
+    const safeLang = ['en', 'ko', 'ja', 'es', 'zh'].includes(lang) ? lang : 'en';
+    const safeCode = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    const paramKey = mode === 'live' ? 'live' : 'room';
+    const srcPart = src ? `&src=${encodeURIComponent(src)}` : '';
+    return `${CANONICAL_BASE}/${safeLang}/?${paramKey}=${encodeURIComponent(safeCode)}${srcPart}`;
+}
+
+export function trackFunnelEvent(event, src = 'direct') {
+    try {
+        fetch(`${TELEMETRY_API_BASE}/api/event`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ event, src }),
+            mode: 'cors',
+            keepalive: true,
+        }).catch(() => {});
+    } catch {}
+}
+
+export async function createRoomApi({ mode = 'group', hostName = '', entry = null }, timeoutMs = 4500) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+        const res = await fetch(`${TELEMETRY_API_BASE}/api/rooms`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ mode, hostName, entry }),
+            signal: ctrl.signal,
+            mode: 'cors',
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data && data.ok && data.room ? { ...data.room, hostToken: data.hostToken || '' } : null;
+    } catch {
+        return null;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+export async function fetchRoomApi(code, timeoutMs = 3500) {
+    const safe = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (!safe) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+        const res = await fetch(`${TELEMETRY_API_BASE}/api/rooms/${encodeURIComponent(safe)}`, {
+            method: 'GET',
+            signal: ctrl.signal,
+            mode: 'cors',
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data && data.ok ? data.room : null;
+    } catch {
+        return null;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+export async function submitRoomEntryApi(code, entry, timeoutMs = 4500) {
+    const safe = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (!safe) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+        const res = await fetch(`${TELEMETRY_API_BASE}/api/rooms/${encodeURIComponent(safe)}/entry`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(entry),
+            signal: ctrl.signal,
+            mode: 'cors',
+        });
+        const data = await res.json().catch(() => null);
+        if (res.status === 409 && data && data.error === 'ROUND_CHANGED') {
+            return { ok: false, roundChanged: true, room: data.room || null };
+        }
+        if (!res.ok) return null;
+        return data && data.ok ? { ok: true, room: data.room } : null;
+    } catch {
+        return null;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+export async function rematchRoomApi(code, hostToken = '', timeoutMs = 4500) {
+    const safe = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+    if (!safe) return null;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+        const res = await fetch(`${TELEMETRY_API_BASE}/api/rooms/${encodeURIComponent(safe)}/rematch`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ hostToken }),
+            signal: ctrl.signal,
+            mode: 'cors',
+        });
+        if (!res.ok) return null;
+        const data = await res.json();
+        return data && data.ok ? data.room : null;
+    } catch {
+        return null;
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 export function buildLocalizedOgImageUrl({ lang = 'en', brainAge = 28 }) {

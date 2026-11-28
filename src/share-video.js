@@ -91,7 +91,7 @@ function easeOutBack(x) {
 }
 
 export function drawReelFrame(ctx, elapsedMs, opts) {
-    const { result, lang, r1Lv = 0, colorLv, memLv, particles, liveRankLine = '' } = opts;
+    const { result, lang, r1Lv = 0, colorLv, memLv, particles, qrCanvas = null, liveRankLine = '', cardTag = '' } = opts;
     const t = I18N[lang] || I18N.en;
     const arch = t.archetypes[result.archetypeKey] || t.archetypes.balanced_tactician;
     const tier = getTierMeta(result.topPercent);
@@ -308,11 +308,11 @@ export function drawReelFrame(ctx, elapsedMs, opts) {
     rows.forEach((row, idx) => {
         const rowDelay = 0.36 + idx * 0.18;
         const barP = easeOutCubic(Math.min(1, Math.max(0, (revT - rowDelay) / 0.5)));
-        const y = 478 + idx * 162;
+        const y = 456 + idx * 144;
 
         ctx.save();
         ctx.globalAlpha = Math.min(1, barP * 2.5);
-        roundRect(ctx, 42, y, W - 84, 142, 24);
+        roundRect(ctx, 42, y, W - 84, 128, 22);
         ctx.fillStyle = 'rgba(255,255,255,0.05)';
         ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,0.11)';
@@ -321,23 +321,23 @@ export function drawReelFrame(ctx, elapsedMs, opts) {
 
         ctx.textAlign = 'left';
         ctx.fillStyle = '#E8E8F2';
-        ctx.font = `800 28px ${sans}`;
-        ctx.fillText(`${row.icon} ${row.label}`, 72, y + 50, 260);
+        ctx.font = `800 26px ${sans}`;
+        ctx.fillText(`${row.icon} ${row.label}`, 70, y + 44, 260);
 
         ctx.textAlign = 'right';
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = `800 29px ${sans}`;
-        ctx.fillText(row.val, W - 72, y + 51, 360);
+        ctx.font = `800 27px ${sans}`;
+        ctx.fillText(row.val, W - 70, y + 45, 360);
 
-        const trackW = W - 144;
-        roundRect(ctx, 72, y + 76, trackW, 20, 10);
+        const trackW = W - 140;
+        roundRect(ctx, 70, y + 66, trackW, 18, 9);
         ctx.fillStyle = 'rgba(255,255,255,0.1)';
         ctx.fill();
 
         const targetW = Math.max(30, Math.round((trackW * Math.max(8, row.pct)) / 100));
         const curW = Math.max(16, Math.round(targetW * barP));
-        roundRect(ctx, 72, y + 76, curW, 20, 10);
-        const grad = ctx.createLinearGradient(72, 0, 72 + curW, 0);
+        roundRect(ctx, 70, y + 66, curW, 18, 9);
+        const grad = ctx.createLinearGradient(70, 0, 70 + curW, 0);
         grad.addColorStop(0, row.c1);
         grad.addColorStop(1, row.c2);
         ctx.fillStyle = grad;
@@ -345,15 +345,51 @@ export function drawReelFrame(ctx, elapsedMs, opts) {
 
         ctx.fillStyle = '#FFFFFF';
         ctx.beginPath();
-        ctx.arc(72 + curW - 5, y + 86, 6.5, 0, Math.PI * 2);
+        ctx.arc(70 + curW - 5, y + 75, 6, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.textAlign = 'right';
         ctx.fillStyle = row.txt;
-        ctx.font = `800 22px ${sans}`;
-        ctx.fillText(fmt(t.topBadge, { top: Math.max(1, 100 - row.pct) }), W - 72, y + 126);
+        ctx.font = `800 21px ${sans}`;
+        ctx.fillText(fmt(t.topBadge, { top: Math.max(1, 100 - row.pct) }), W - 70, y + 114);
         ctx.restore();
     });
+
+    // Sleek Bottom Brand + URL + Scannable QR Watermark (Recovers 100% of screenshot/story viral traffic!)
+    ctx.save();
+    roundRect(ctx, 42, 892, W - 84, 86, 20);
+    ctx.fillStyle = 'rgba(255,255,255,0.045)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = tier.accent;
+    ctx.beginPath(); ctx.arc(74, 922, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `900 22px ${sans}`;
+    ctx.fillText('NEURO', 92, 930);
+    const nw = ctx.measureText('NEURO').width;
+    ctx.fillStyle = tier.accent;
+    ctx.fillText('20', 95 + nw, 930);
+    if (cardTag) {
+        ctx.fillStyle = '#A7F3D0';
+        ctx.font = `800 18px ${mono}`;
+        ctx.fillText(`·  ${cardTag}`, 132 + nw, 930, 380);
+    }
+
+    ctx.fillStyle = '#B8BACB';
+    ctx.font = `700 18px ${mono}`;
+    ctx.fillText('wonderpick.github.io/neuro20', 68, 960, 560);
+
+    if (qrCanvas) {
+        roundRect(ctx, W - 122, 899, 72, 72, 12);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.drawImage(qrCanvas, W - 118, 903, 64, 64);
+    }
+    ctx.restore();
 
     ctx.restore();
 
@@ -403,7 +439,7 @@ export function drawReelFrame(ctx, elapsedMs, opts) {
     ctx.restore();
 }
 
-export function recordShareVideo({ canvasEl, mirrorCanvasEl = null, result, vs = null, lang, duelUrl, r1Lv = 0, colorLv = 0, memLv = 0, liveRankLine = '', onProgress = null }) {
+export function recordShareVideo({ canvasEl, mirrorCanvasEl = null, result, vs = null, lang, duelUrl, r1Lv = 0, colorLv = 0, memLv = 0, liveRankLine = '', cardTag = '', onProgress = null }) {
     canvasEl.width = REEL_W;
     canvasEl.height = REEL_H;
     const ctx = canvasEl.getContext('2d');
@@ -418,7 +454,7 @@ export function recordShareVideo({ canvasEl, mirrorCanvasEl = null, result, vs =
     const pGlow = vs ? (vs.kind === 'win' ? '#22D3EE' : (vs.kind === 'lose' ? '#F59E0B' : '#A855F7')) : tier.glow;
     const particles = createExplosiveParticles(pAccent, pGlow);
     const qrCanvas = createCachedQrCanvas(duelUrl);
-    const opts = { result, vs, lang, duelUrl, r1Lv, colorLv, memLv, liveRankLine, particles, qrCanvas };
+    const opts = { result, vs, lang, duelUrl, r1Lv, colorLv, memLv, liveRankLine, cardTag, particles, qrCanvas };
     const drawFrame = (c, ms) => (vs ? drawVsReelFrame(c, ms, opts) : drawReelFrame(c, ms, opts));
 
     const mimes = getSupportedVideoMimes();
@@ -514,7 +550,15 @@ export function recordShareVideo({ canvasEl, mirrorCanvasEl = null, result, vs =
         }
     };
 
-    return { promise, cancel };
+    const repaintFinal = (overrides = {}) => {
+        Object.assign(opts, overrides);
+        if (settled) {
+            drawFrame(ctx, REEL_DURATION_MS);
+            if (mCtx) mCtx.drawImage(canvasEl, 0, 0);
+        }
+    };
+
+    return { promise, cancel, repaintFinal };
 }
 
 export async function preloadFallbackVideo(lang = 'en') {

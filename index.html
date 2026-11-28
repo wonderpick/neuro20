@@ -40,6 +40,7 @@
       <span class="brand-name">NEURO<span>20</span></span>
     </button>
     <div class="topbar-right">
+      <button id="openLiveRaidBtn" class="live-host-btn" type="button" data-i18n="liveHostBtn">LIVE Raid</button>
       <button id="soundToggle" class="bare-icon" type="button" aria-pressed="true" aria-label="Sound ON">
         <svg id="soundIconOn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
         <svg id="soundIconOff" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
@@ -54,6 +55,7 @@
     <span class="sb-seg" id="sb3"><i class="sb-fill"></i></span>
   </div>
 
+  <div class="app-shell">
   <main class="stage">
     <!-- SCREEN 0: ZERO-PROSE VISUAL LANDING -->
     <section id="screenLanding" class="screen active" aria-live="polite">
@@ -61,6 +63,9 @@
         <span id="challengerPillText">VS Friend · 21 yrs</span>
         <button id="dismissChallengerBtn" class="vs-dismiss" type="button" aria-label="Solo mode">✕</button>
       </div>
+
+      <div id="roomPill" class="room-pill hidden"></div>
+      <div id="dailyPill" class="daily-pill"></div>
 
       <div id="liveCountPill" class="live-count-pill hidden">
         <span class="live-pulse" aria-hidden="true"></span>
@@ -112,6 +117,7 @@
         <span id="reflexLabel" class="reflex-label">WAIT</span>
         <span id="reflexHint" class="reflex-hint"></span>
       </button>
+      <button id="r1QuickRetryBtn" class="r1-quick-retry hidden" type="button" data-i18n="r1QuickRetry">↻ Retry Round 1</button>
     </section>
 
     <!-- SCREEN 2: ROUND 2 12-LEVEL ODD SHADE HUNTER -->
@@ -210,6 +216,29 @@
       <button id="retryBtn" class="btn-primary btn-compact" type="button" data-i18n="btnRetry">Play Again</button>
       <div id="toastMsg" class="toast hidden" role="status"></div>
 
+      <!-- P1: GROUP CHAT & FRIENDS LIVE RANKING ROOM (?room=XXXX) -->
+      <div id="roomResultBox" class="room-box">
+        <div id="roomCreateView" class="room-create-view">
+          <div id="roomCreateTitle" class="room-box-title">🏆 Create a Group Leaderboard</div>
+          <div class="room-input-row">
+            <input id="roomNickInput" class="room-input" type="text" maxlength="12" autocomplete="off" placeholder="Nickname" />
+            <button id="roomCreateBtn" class="btn-room-primary" type="button" data-i18n="roomCreateBtn">Create &amp; Share</button>
+          </div>
+        </div>
+        <div id="roomBoardView" class="room-board-view hidden">
+          <div class="room-board-head">
+            <span id="roomBoardCode" class="room-code-tag">ROOM · A7K2</span>
+            <span id="roomBoardMeta" class="room-board-meta"></span>
+          </div>
+          <div id="roomJoinRow" class="room-input-row">
+            <input id="roomJoinNickInput" class="room-input" type="text" maxlength="12" autocomplete="off" placeholder="Nickname" />
+            <button id="roomJoinBtn" class="btn-room-primary" type="button" data-i18n="roomJoinBtn">Post My Score</button>
+          </div>
+          <div id="roomBoardList" class="room-list"></div>
+          <button id="roomShareBtn" class="btn-room-secondary" type="button" data-i18n="roomShareBtn">Invite More Friends</button>
+        </div>
+      </div>
+
       <!-- Subtle Citations-Only Drawer -->
       <details class="method-drawer">
         <summary data-i18n="methodTitle">References</summary>
@@ -217,6 +246,29 @@
       </details>
     </section>
   </main>
+
+  <!-- P2: DESKTOP 16:9 STREAMER LIVE VIEWER RAID PANEL (?live=CODE) -->
+  <aside id="liveRaidPanel" class="live-raid-panel hidden" aria-live="polite">
+    <div class="live-raid-head">
+      <span class="live-dot-badge"><i class="live-pulse"></i><b data-i18n="livePanelTitle">LIVE VIEWER RAID</b></span>
+      <span id="liveRaidRound" class="live-round-tag">ROUND #1</span>
+    </div>
+    <div class="live-raid-join">
+      <div class="live-qr-wrap"><canvas id="liveRaidQrCanvas" width="144" height="144"></canvas></div>
+      <div class="live-code-col">
+        <span id="liveRaidCode" class="live-code-big">A7K2</span>
+        <p class="live-scan-hint" data-i18n="liveScanHint">Scan QR or open link to play the exact same board!</p>
+        <button id="liveRaidCopyBtn" class="btn-room-secondary" type="button" data-i18n="liveCopyBtn">Copy Join Link</button>
+      </div>
+    </div>
+    <div class="live-raid-stats">
+      <span id="liveRaidCount">0 players</span>
+      <span id="liveRaidAvg"></span>
+    </div>
+    <div id="liveRaidList" class="room-list"></div>
+    <button id="liveRaidRematchBtn" class="btn-primary btn-compact" type="button" data-i18n="liveRematchBtn">🔥 New Seed Rematch</button>
+  </aside>
+  </div>
 
   <footer class="footer">
     <a href="https://x.com/shbg1004_" target="_blank" rel="noopener noreferrer" data-i18n="footerCredit">Neuro20 · @shbg1004_</a>

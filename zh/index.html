@@ -27,7 +27,9 @@
       var q = new URLSearchParams(window.location.search);
       var c = q.get('c');
       var src = q.get('src');
-      var dest = '../?lang=zh' + (c ? '&c=' + encodeURIComponent(c) : '') + (src ? '&src=' + encodeURIComponent(src) : '');
+      var room = q.get('room');
+      var live = q.get('live');
+      var dest = '../?lang=zh' + (c ? '&c=' + encodeURIComponent(c) : '') + (src ? '&src=' + encodeURIComponent(src) : '') + (room ? '&room=' + encodeURIComponent(room) : '') + (live ? '&live=' + encodeURIComponent(live) : '');
       window.location.replace(dest);
     })();
   </script>

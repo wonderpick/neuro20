@@ -1,0 +1,2 @@
+{"ts":"2026-11-29T01:13:00+09:00","project":"neuro20","source":"L3-audit","severity":"CRITICAL","id":"N20-V8-ROOM-REGEX","summary":"5-char group room codes rejected by 4-char regex in app.js; widened to {4,8} and added N20-14 guard","guard":"test/science.test.mjs#N20-14"}
+{"ts":"2026-11-29T01:13:00+09:00","project":"neuro20","source":"L3-audit","severity":"HIGH","id":"N20-V8-HOST-AUTH","summary":"Added host_token auth on /rematch (403), POST rate-limiting on /api/rooms* & /api/event, roundNum 409 skew guard, and playSeed snapshot","guard":"worker/test/worker.test.mjs#W-05"}

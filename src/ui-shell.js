@@ -57,7 +57,7 @@ export function showArenaPop(elId, text) {
     el.style.animation = '';
 }
 
-export function createUiShell({ state, getT, getTargetColorName, updateR1TargetPin, getResultCtrl }) {
+export function createUiShell({ state, getT, getTargetColorName, updateR1TargetPin, getResultCtrl, getRoomCtrl }) {
     function applyTierBadge(el, tierKey) {
         const t = getT();
         el.className = `tier-tag t-${tierKey}`;
@@ -161,8 +161,29 @@ export function createUiShell({ state, getT, getTargetColorName, updateR1TargetP
             $('challengerPill').classList.add('hidden');
         }
 
+        const roomPill = $('roomPill');
+        if (roomPill) {
+            if (state.room) {
+                roomPill.textContent = fmt(t.roomPill, { code: state.room.code, n: state.room.totalEntries || 0 });
+                roomPill.classList.remove('hidden');
+            } else {
+                roomPill.classList.add('hidden');
+            }
+        }
+
+        const dailyPill = $('dailyPill');
+        if (dailyPill && state.dailyInfo) {
+            dailyPill.textContent = fmt(t.dailyPill, { day: state.dailyInfo.dayNum });
+            dailyPill.classList.toggle('hidden', Boolean(state.room));
+        }
+
         renderLiveCounter();
         renderLangBar();
+        if (typeof getRoomCtrl === 'function') {
+            const rc = getRoomCtrl();
+            rc?.renderLiveRaidPanel();
+            if ($('screenResult')?.classList.contains('active')) rc?.renderRoomResultBox();
+        }
     }
 
     return { applyTierBadge, renderLiveCounter, renderIntroContent, applyI18n };

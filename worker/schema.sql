@@ -46,3 +46,39 @@ CREATE TABLE IF NOT EXISTS run_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_run_logs_created ON run_logs (created_at);
+
+-- v8.0: Group Ranking Rooms (?room=XXXX) & Streamer Live Raids (?live=XXXX)
+CREATE TABLE IF NOT EXISTS rooms (
+  code TEXT PRIMARY KEY,
+  mode TEXT NOT NULL DEFAULT 'group',
+  seed TEXT NOT NULL,
+  round_num INTEGER NOT NULL DEFAULT 1,
+  host_name TEXT NOT NULL DEFAULT '',
+  host_token TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS room_entries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  room_code TEXT NOT NULL,
+  round_num INTEGER NOT NULL DEFAULT 1,
+  nickname TEXT NOT NULL,
+  brain_age INTEGER NOT NULL,
+  top_pct INTEGER NOT NULL,
+  r1_lv INTEGER NOT NULL DEFAULT 0,
+  r2_lv INTEGER NOT NULL DEFAULT 0,
+  r3_lv INTEGER NOT NULL DEFAULT 0,
+  archetype TEXT NOT NULL DEFAULT 'balanced_tactician',
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_room_entries_code_round ON room_entries (room_code, round_num, top_pct, brain_age);
+
+-- v8.0: Zero-PII Daily Viral K-Factor Funnel Telemetry
+CREATE TABLE IF NOT EXISTS funnel_daily (
+  day TEXT NOT NULL,
+  event TEXT NOT NULL,
+  src TEXT NOT NULL DEFAULT 'direct',
+  count INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, event, src)
+);

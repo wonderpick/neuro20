@@ -199,7 +199,8 @@ test('N20-09 (100K Monte-Carlo Balance Ratchet): Unified 15-Level RT/Color/Memor
 
 
 import { encodeQrMatrix } from '../src/qr.js';
-import { buildEmojiMeter, buildLocalizedShareUrl, buildSnsIntent, getTierMeta } from '../src/telemetry.js';
+import { createSeededRng, getDailySeedInfo } from '../src/seed.js';
+import { buildEmojiMeter, buildLocalizedShareUrl, buildRoomShareUrl, buildSnsIntent, getTierMeta } from '../src/telemetry.js';
 import { TARGET_COLORS } from '../src/i18n.js';
 
 test('N20-10 (v4.0 QR + 5-SNS + 6-Hue Target): QR matrix valid, 5-SNS intents carry duel URL, and 6 target colors localized across all 5 languages', () => {
@@ -377,4 +378,55 @@ test('N20-13 (v7.0 High-Speed R1 + Full-Screen VS Duel + Same-Community Victory 
     const colorOnly = evaluatePerformance({ reactionMs: 530, bestDeltaE: 1.4, memorySpan: 6, memoryLevel: 7, refreshHz: 60 });
     assert.equal(colorOnly.archetypeKey, 'chromatic_hawk');
     assert.equal(I18N.ko.archetypes.chromatic_hawk.name, '인간 포토샵');
+});
+
+test('N20-14 (v8.0 Extreme Viral Engine): Daily PRNG determinism, Card QR/URL watermark, Group Room & Streamer Live Raid, R1 quick-retry, and stub forwarding', () => {
+    // 1. Mulberry32 seeded PRNG is 100% deterministic for same seed and diverges for different seeds
+    const rngA1 = createSeededRng('daily-2026-11-28:r2:5');
+    const rngA2 = createSeededRng('daily-2026-11-28:r2:5');
+    const rngB = createSeededRng('daily-2026-11-29:r2:5');
+    const seqA1 = [rngA1(), rngA1(), rngA1(), rngA1()];
+    const seqA2 = [rngA2(), rngA2(), rngA2(), rngA2()];
+    const seqB = [rngB(), rngB(), rngB(), rngB()];
+    assert.deepEqual(seqA1, seqA2, 'Same seed must produce identical sequence');
+    assert.notDeepEqual(seqA1, seqB, 'Different day seeds must produce distinct sequences');
+
+    // Same-seed color pair is 100% identical across clients
+    const p1 = generateCalibratedColorPair(6, createSeededRng('room-ABCD:r2:6'));
+    const p2 = generateCalibratedColorPair(6, createSeededRng('room-ABCD:r2:6'));
+    assert.equal(p1.baseCss, p2.baseCss);
+    assert.equal(p1.oddCss, p2.oddCss);
+
+    const daily = getDailySeedInfo(Date.UTC(2026, 10, 28, 3, 0, 0));
+    assert.equal(daily.dayNum, 1);
+    assert.equal(daily.seed, 'daily-2026-11-28');
+
+    // 2. Room & Live share URLs stay on clean consumer domain
+    const roomUrl = buildRoomShareUrl({ lang: 'ko', code: 'AB12', mode: 'group', src: 'kakao' });
+    assert.equal(roomUrl, 'https://wonderpick.github.io/neuro20/ko/?room=AB12&src=kakao');
+    const liveUrl = buildRoomShareUrl({ lang: 'en', code: 'XY99', mode: 'live', src: 'live' });
+    assert.equal(liveUrl, 'https://wonderpick.github.io/neuro20/en/?live=XY99&src=live');
+
+    // 3. Static asset contracts: QR/URL footer watermark, repaintFinal, Group Room, Live Raid, R1 Quick Retry, and stub forwarding
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const root = path.join(dir, '..');
+    const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const appSrc = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+    const resUiSrc = fs.readFileSync(path.join(root, 'src', 'result-ui.js'), 'utf8');
+    const videoSrc = fs.readFileSync(path.join(root, 'src', 'share-video.js'), 'utf8');
+    const vsSrc = fs.readFileSync(path.join(root, 'src', 'vs-canvas.js'), 'utf8');
+    const baseStub = fs.readFileSync(path.join(root, 'ko', 'index.html'), 'utf8');
+    const ageStub = fs.readFileSync(path.join(root, 'ko', '28', 'index.html'), 'utf8');
+
+    assert.ok(videoSrc.includes('wonderpick.github.io/neuro20') && videoSrc.includes('ctx.drawImage(qrCanvas') && videoSrc.includes('repaintFinal'), 'Personal card must draw URL + QR watermark and support async repaintFinal');
+    assert.ok(vsSrc.includes('wonderpick.github.io/neuro20') && vsSrc.includes('ctx.drawImage(qrCanvas'), 'VS battle card must draw URL + QR watermark');
+    assert.ok(resUiSrc.includes('repaintFinal') && resUiSrc.includes('cardTag') && resUiSrc.includes('renderRoomResultBox'), 'result-ui.js must redraw live rank, pass cardTag, and render room leaderboard');
+    assert.ok(appSrc.includes('createSeededRng') && appSrc.includes('getDailySeedInfo') && appSrc.includes('createRoomController'), 'app.js must wire seeded PRNG and room/live raid controller');
+    assert.ok(appSrc.includes('/^[A-Z0-9]{4,8}$/') && !appSrc.includes('/^[A-Z0-9]{4}$/'), 'app.js must accept 4..8 char room & live codes (never reject 5-char group rooms!)');
+    assert.ok(appSrc.includes('state.playSeed = state.activeSeed'), 'app.js must snapshot playSeed at round 1 start to prevent mid-game polling mutation');
+    const roomUiSrc = fs.readFileSync(path.join(root, 'src', 'room-ui.js'), 'utf8');
+    assert.ok(roomUiSrc.includes('roomHostToken') && roomUiSrc.includes("joinNickInput.placeholder = t.roomNickPlaceholder") && roomUiSrc.includes('roundChanged'), 'room-ui.js must pass hostToken, localize join nickname, and guard round skew');
+    assert.ok(htmlSrc.includes('id="roomResultBox"') && htmlSrc.includes('id="liveRaidPanel"') && htmlSrc.includes('id="r1QuickRetryBtn"') && htmlSrc.includes('id="openLiveRaidBtn"'), 'index.html must include Group Room, Live Raid, and R1 Quick Retry UI');
+    assert.ok(baseStub.includes("q.get('room')") && baseStub.includes("q.get('live')"), 'Base stubs must forward ?room= and ?live=');
+    assert.ok(ageStub.includes("q.get('room')") && ageStub.includes("q.get('live')"), 'Age stubs must forward ?room= and ?live=');
 });

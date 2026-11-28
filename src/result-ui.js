@@ -22,6 +22,7 @@ import {
     preloadKakaoSdk,
     shareViaKakao,
     submitAnonymousRun,
+    trackFunnelEvent,
     triggerSnsShare,
 } from './telemetry.js';
 
@@ -48,7 +49,7 @@ function savePersonalBest(age) {
     return false;
 }
 
-export function createResultController({ state, getT, showScreen, clearTimers, renderLiveCounter }) {
+export function createResultController({ state, getT, showScreen, clearTimers, renderLiveCounter, getRoomCtrl }) {
     const fallbackVideoCache = new Map();
     let winPromptTimer = null;
 
@@ -80,7 +81,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
 
     function getLiveRankLine() {
         const live = state.liveRunStats;
-        if (!live || !Number.isFinite(live.totalRuns) || live.totalRuns < 500) return '';
+        if (!live || !Number.isFinite(live.totalRuns) || live.totalRuns < 5) return '';
         return fmt(getT().rankLineLive, {
             rank: live.globalRank.toLocaleString(),
             total: live.totalRuns.toLocaleString(),
@@ -224,6 +225,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
 
     function cancelBackgroundVideo() {
         clearWinPromptTimer();
+        state.lastCompletedVideoJob = null;
         if (state.videoJob) {
             state.videoJob.cancel();
             state.videoJob = null;
@@ -242,6 +244,9 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         const liveCanvas = $('liveReelCanvas');
         const effRes = { ...res, topPercent: getEffectiveTop(res) };
         const duelUrl = getDuelUrl(res, state.lang === 'ko' ? 'kakao' : 'copy');
+        const cardTag = state.room
+            ? `${state.room.mode === 'live' ? 'LIVE' : 'ROOM'} ${state.room.code}`
+            : (state.dailyInfo ? `#Day ${state.dailyInfo.dayNum}` : '');
         const cacheKey = `${state.lang}:${effRes.brainAge}:${effRes.topPercent}:${state.r1ClearedLevel}:${state.r2ClearedLevel}:${state.r3ClearedLevel}:${vs ? vs.kind : 'solo'}`;
 
         const job = recordShareVideo({
@@ -255,8 +260,10 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
             colorLv: state.r2ClearedLevel,
             memLv: state.r3ClearedLevel,
             liveRankLine: getLiveRankLine(),
+            cardTag,
         });
         state.videoJob = job;
+        state.lastCompletedVideoJob = job;
 
         job.promise.then((asset) => {
             if (state.videoJob !== job) return;
@@ -292,6 +299,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
 
         $('methodBody').textContent = t.methodBody;
         runOneShotExplosiveReveal(res, vs);
+        if (typeof getRoomCtrl === 'function') getRoomCtrl()?.renderRoomResultBox();
 
         // 1.5s after victory slam lands, ask once if player wants to send victory back to the exact same community!
         if (vs && vs.kind === 'win') {
@@ -342,6 +350,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         }
 
         // Silent background global ranking submission (never clutters consumer UI)
+        trackFunnelEvent('submit', state.room ? state.room.mode : (state.challenger ? 'duel' : 'solo'));
         const reqId = ++state.submitSeq;
         submitAnonymousRun({
             rtMs: result.metrics.reactionMs,
@@ -358,6 +367,12 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
             state.liveRunStats = live;
             state.globalStats = { ...(state.globalStats || {}), totalRuns: live.totalRuns };
             renderLiveCounter();
+            if (state.lastCompletedVideoJob && typeof state.lastCompletedVideoJob.repaintFinal === 'function') {
+                state.lastCompletedVideoJob.repaintFinal({
+                    liveRankLine: getLiveRankLine(),
+                    result: { ...state.lastResult, topPercent: getEffectiveTop(state.lastResult) },
+                });
+            }
         });
     }
 
@@ -367,6 +382,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         const effTop = getEffectiveTop(state.lastResult);
         const text = buildPublicShareBody(state.lastResult);
         const srcTag = platform === 'messenger' ? ((state.lang === 'ko' || state.lang === 'ja') ? 'line' : 'wa') : platform;
+        trackFunnelEvent('share', srcTag);
         const url = getDuelUrl(state.lastResult, srcTag);
         const title = fmt(t.shareLine1, { age: state.lastResult.brainAge, top: effTop, arch: getArchetypeName(state.lastResult) });
 
@@ -419,6 +435,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         if (!vs || vs.kind !== 'win') return;
         const t = getT();
         const returnChannel = resolveReturnChannel();
+        trackFunnelEvent('share', `${returnChannel}_win`);
         const text = fmt(t.vsReplyText, { myTop: vs.myTop, theirTop: vs.theirTop, wins: vs.roundWins, mine: vs.mine, theirs: vs.theirs });
         const url = getDuelUrl(state.lastResult, returnChannel);
         $('vsWinPrompt').classList.add('hidden');
@@ -483,6 +500,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         finishAllRounds,
         renderResult,
         ensureFallbackPreloaded,
+        showToast,
         closeVideoStudio: () => { cancelBackgroundVideo(); },
         bindResultListeners,
     };

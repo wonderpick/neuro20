@@ -28,16 +28,27 @@ import {
     stopIntroDemo,
     unlockAudio,
 } from './fx.js';
-import { detectDeviceType, fetchGlobalStats } from './telemetry.js';
+import { detectDeviceType, fetchGlobalStats, trackFunnelEvent } from './telemetry.js';
+import { createSeededRng, getDailySeedInfo } from './seed.js';
 import { createResultController } from './result-ui.js';
+import { createRoomController } from './room-ui.js';
 import { createUiShell, measureRefreshRate, showArenaPop, showScreen, updateStageBar } from './ui-shell.js';
 
 const R1_DECOY_RANGE = { minDecoys: 0, maxDecoys: 6 };
+const INITIAL_DAILY = getDailySeedInfo();
 
 const state = {
     lang: detectBrowserLang(),
     device: detectDeviceType(),
     refreshHz: 60,
+    dailyInfo: INITIAL_DAILY,
+    activeSeed: INITIAL_DAILY.seed,
+    playSeed: INITIAL_DAILY.seed,
+    playRoundNum: 0,
+    room: null,
+    roomHostToken: '',
+    liveHostMode: false,
+    roomSubmittedRound: 0,
     challenger: null,
     challengerSrc: '',
     globalStats: null,
@@ -84,6 +95,7 @@ const state = {
     lastIsNewBest: false,
     submitSeq: 0,
     videoJob: null,
+    lastCompletedVideoJob: null,
     cachedVideoKey: '',
     cachedVideoAsset: null,
     fallbackVideoByLang: {},
@@ -101,8 +113,8 @@ function getTargetColorName() {
 }
 
 function pickRandomTargetColor() {
-    const pool = TARGET_COLORS.filter((c) => c.key !== state.lastTargetKey);
-    const chosen = pool[Math.floor(Math.random() * pool.length)] || TARGET_COLORS[0];
+    const rng = createSeededRng(`${state.playSeed || state.activeSeed}:r1:color`);
+    const chosen = TARGET_COLORS[Math.floor(rng() * TARGET_COLORS.length)] || TARGET_COLORS[0];
     state.targetColor = chosen;
     state.lastTargetKey = chosen.key;
     return chosen;
@@ -124,19 +136,43 @@ function clearTimers({ keepFx = false } = {}) {
 }
 
 let resultCtrl = null;
+let roomCtrl = null;
 const ui = createUiShell({
     state,
     getT,
     getTargetColorName,
     updateR1TargetPin,
     getResultCtrl: () => resultCtrl,
+    getRoomCtrl: () => roomCtrl,
 });
-resultCtrl = createResultController({ state, getT, showScreen, clearTimers, renderLiveCounter: ui.renderLiveCounter });
+resultCtrl = createResultController({
+    state,
+    getT,
+    showScreen,
+    clearTimers,
+    renderLiveCounter: ui.renderLiveCounter,
+    getRoomCtrl: () => roomCtrl,
+});
+roomCtrl = createRoomController({
+    state,
+    getT,
+    onRoomUpdated: () => ui.applyI18n(),
+    onStartRematch: () => {
+        unlockAudio();
+        resultCtrl.closeVideoStudio();
+        showRoundIntro(1);
+    },
+    showToast: (m) => resultCtrl.showToast(m),
+});
 
 /* ================= PER-ROUND BRIEFING (VISUAL EXPLAINER DEMOS) ================= */
 function showRoundIntro(roundNum) {
     clearTimers({ keepFx: true });
-    if (roundNum === 1) pickRandomTargetColor();
+    if (roundNum === 1) {
+        state.playSeed = state.activeSeed;
+        state.playRoundNum = state.room ? state.room.roundNum : 0;
+        pickRandomTargetColor();
+    }
     state.pendingRound = roundNum;
     ui.renderIntroContent(roundNum);
     updateStageBar(roundNum, 4);
@@ -172,6 +208,7 @@ function startRound1() {
     state.r1FailWindowMs = REFLEX_LEVELS[0].windowMs;
     state.r1Trials = [];
     state.r1LastDecoyKey = null;
+    $('r1QuickRetryBtn')?.classList.add('hidden');
     showScreen('screenR1');
     updateR1Hud();
     scheduleNextReflexTrial();
@@ -219,8 +256,9 @@ function scheduleNextReflexTrial() {
     $('reflexLabel').textContent = t.r1Ready;
     $('reflexHint').textContent = '';
 
+    const rng = createSeededRng(`${state.playSeed || state.activeSeed}:r1:${state.r1Level}`);
     const decoyPool = TARGET_COLORS.filter((c) => c.key !== state.targetColor.key);
-    const decoyCount = R1_DECOY_RANGE.minDecoys + Math.floor(Math.random() * (R1_DECOY_RANGE.maxDecoys - R1_DECOY_RANGE.minDecoys + 1));
+    const decoyCount = R1_DECOY_RANGE.minDecoys + Math.floor(rng() * (R1_DECOY_RANGE.maxDecoys - R1_DECOY_RANGE.minDecoys + 1));
     let stepIdx = 0;
 
     const runStep = () => {
@@ -231,7 +269,7 @@ function scheduleNextReflexTrial() {
             state.r1Phase = 'wait';
             let candidates = decoyPool.filter((c) => c.key !== state.r1LastDecoyKey);
             if (candidates.length === 0) candidates = decoyPool;
-            const decoy = candidates[Math.floor(Math.random() * candidates.length)];
+            const decoy = candidates[Math.floor(rng() * candidates.length)];
             state.r1LastDecoyKey = decoy.key;
 
             pad.className = `reflex-pad ${decoy.cls}`;
@@ -240,7 +278,7 @@ function scheduleNextReflexTrial() {
             playTone(270 + (stepIdx % 5) * 32, 0.032, 'sine', 0.04);
 
             stepIdx++;
-            const delay = prof.decoyMin + Math.floor(Math.random() * (prof.decoyMax - prof.decoyMin));
+            const delay = prof.decoyMin + Math.floor(rng() * (prof.decoyMax - prof.decoyMin));
             state.r1Timer = setTimeout(runStep, delay);
         } else {
             state.r1Raf = requestAnimationFrame(() => {
@@ -257,7 +295,7 @@ function scheduleNextReflexTrial() {
         }
     };
 
-    state.r1Timer = setTimeout(runStep, 240 + Math.floor(Math.random() * 160));
+    state.r1Timer = setTimeout(runStep, 240 + Math.floor(rng() * 160));
 }
 
 function handleR1Fail(reason, prof = REFLEX_LEVELS[Math.min(state.r1Level, REFLEX_LEVELS.length - 1)]) {
@@ -273,11 +311,18 @@ function handleR1Fail(reason, prof = REFLEX_LEVELS[Math.min(state.r1Level, REFLE
         $('reflexLabel').textContent = fmt(reason === 'missed' ? t.r1Missed : t.r1Early, { lv: prof.level });
         $('reflexHint').textContent = fmt(reason === 'missed' ? t.r1MissedHint : t.r1EarlyHint, { color: getTargetColorName() });
         playTone(175, 0.14, 'sawtooth', 0.07);
+        const canQuickRetry = state.r1ClearedLevel <= 1;
+        const retryBtn = $('r1QuickRetryBtn');
+        if (retryBtn) {
+            retryBtn.textContent = t.r1QuickRetry;
+            retryBtn.classList.toggle('hidden', !canQuickRetry);
+        }
         state.r1Timer = setTimeout(() => {
             state.r1Timer = null;
+            if (retryBtn) retryBtn.classList.add('hidden');
             if (!$('screenR1').classList.contains('active')) return;
             showRoundIntro(2);
-        }, 880);
+        }, canQuickRetry ? 1650 : 880);
     };
 
     if (reason === 'missed') {
@@ -370,12 +415,13 @@ function startColorCountdown(timeSec) {
 
 function renderColorLevel() {
     if (!$('screenR2').classList.contains('active')) return;
-    const pair = generateCalibratedColorPair(state.r2Level);
+    const rng = createSeededRng(`${state.playSeed || state.activeSeed}:r2:${state.r2Level}`);
+    const pair = generateCalibratedColorPair(state.r2Level, rng);
     state.r2CurrentPair = pair;
     state.r2Locked = false;
 
     const totalTiles = pair.gridSize * pair.gridSize;
-    state.r2OddIdx = Math.floor(Math.random() * totalTiles);
+    state.r2OddIdx = Math.floor(rng() * totalTiles);
 
     $('r2Lv').textContent = `LV. ${pair.level}`;
     ui.applyTierBadge($('r2Tier'), pair.tier);
@@ -521,7 +567,8 @@ function runMemoryLevel() {
     state.r3Picked = new Set();
     state.r3Phase = 'watch';
 
-    while (state.r3TargetSet.size < cfg.span) state.r3TargetSet.add(Math.floor(Math.random() * totalCells));
+    const rng = createSeededRng(`${state.playSeed || state.activeSeed}:r3:${state.r3Idx}`);
+    while (state.r3TargetSet.size < cfg.span) state.r3TargetSet.add(Math.floor(rng() * totalCells));
 
     $('r3Lv').textContent = `LV. ${cfg.level}`;
     ui.applyTierBadge($('r3Tier'), cfg.tier);
@@ -620,10 +667,21 @@ function init() {
     if (SUPPORTED_LANGS.includes(forcedLang)) state.lang = forcedLang;
     if (params.has('c')) state.challenger = decodeChallenge(params.get('c'));
     const rawSrc = (params.get('src') || '').trim().toLowerCase();
-    if (['kakao', 'instagram', 'x', 'threads', 'line', 'wa', 'copy'].includes(rawSrc)) state.challengerSrc = rawSrc;
+    if (['kakao', 'instagram', 'x', 'threads', 'line', 'wa', 'copy', 'room', 'live'].includes(rawSrc)) state.challengerSrc = rawSrc;
+    const liveCode = (params.get('live') || '').trim().toUpperCase();
+    const roomCode = (params.get('room') || '').trim().toUpperCase();
 
     ui.applyI18n();
     resultCtrl.bindResultListeners();
+    roomCtrl.bindRoomListeners();
+
+    if (/^[A-Z0-9]{4,8}$/.test(liveCode)) roomCtrl.loadRoomByCode(liveCode, 'live');
+    else if (/^[A-Z0-9]{4,8}$/.test(roomCode)) roomCtrl.loadRoomByCode(roomCode, 'group');
+
+    trackFunnelEvent('landing', state.challengerSrc || 'direct');
+    if (state.challenger || liveCode || roomCode) {
+        trackFunnelEvent('ref_landing', state.challengerSrc || (liveCode ? 'live' : roomCode ? 'room' : 'duel'));
+    }
 
     fetchGlobalStats().then((stats) => {
         if (!stats) return;
@@ -643,11 +701,18 @@ function init() {
     });
     $('startBtn').addEventListener('click', () => {
         unlockAudio();
+        trackFunnelEvent('r1_start', state.room ? state.room.mode : 'solo');
         showRoundIntro(1);
     });
     $('introGoBtn').addEventListener('click', launchPendingRound);
+    $('r1QuickRetryBtn')?.addEventListener('click', () => {
+        unlockAudio();
+        trackFunnelEvent('retry', 'r1_quick');
+        startRound1();
+    });
     $('retryBtn').addEventListener('click', () => {
         unlockAudio();
+        trackFunnelEvent('retry', state.room ? state.room.mode : 'solo');
         resultCtrl.closeVideoStudio();
         showRoundIntro(1);
     });

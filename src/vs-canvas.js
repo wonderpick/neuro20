@@ -29,7 +29,7 @@ function easeOutBack(x) {
 }
 
 export function drawVsReelFrame(ctx, elapsedMs, opts) {
-    const { vs, lang, particles } = opts;
+    const { vs, lang, particles, qrCanvas = null, cardTag = '' } = opts;
     const t = I18N[lang] || I18N.en;
     const sec = Math.max(0, Math.min(DURATION_MS / 1000, elapsedMs / 1000));
     const sans = '"Pretendard Variable", "Pretendard", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif';
@@ -223,13 +223,13 @@ export function drawVsReelFrame(ctx, elapsedMs, opts) {
 
     rows.forEach((row, idx) => {
         const barP = easeOutCubic(Math.min(1, Math.max(0, (revT - 0.34 - idx * 0.16) / 0.48)));
-        const y = 442 + idx * 174;
+        const y = 428 + idx * 150;
         const winRow = row.myPct > row.theirPct;
         const tieRow = row.myPct === row.theirPct;
 
         ctx.save();
         ctx.globalAlpha = Math.min(1, barP * 2.6);
-        rr(ctx, 42, y, W - 84, 154, 24);
+        rr(ctx, 42, y, W - 84, 138, 22);
         ctx.fillStyle = 'rgba(255,255,255,0.05)';
         ctx.fill();
         ctx.strokeStyle = winRow ? `${row.c2}77` : 'rgba(255,255,255,0.11)';
@@ -239,19 +239,19 @@ export function drawVsReelFrame(ctx, elapsedMs, opts) {
         // Header: domain name + per-round WIN/LOSE pill
         ctx.textAlign = 'left';
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = `800 28px ${sans}`;
-        ctx.fillText(`${row.icon} ${row.name}`, 70, y + 44, 240);
+        ctx.font = `800 26px ${sans}`;
+        ctx.fillText(`${row.icon} ${row.name}`, 70, y + 40, 240);
 
         const tagTxt = winRow ? t.vsRowWin : (tieRow ? t.vsRowTie : t.vsRowLose);
         const tagBg = winRow ? 'rgba(0,229,153,0.22)' : (tieRow ? 'rgba(34,211,238,0.2)' : 'rgba(244,63,94,0.22)');
         const tagFg = winRow ? '#6EE7B7' : (tieRow ? '#67E8F9' : '#FDA4AF');
-        rr(ctx, W - 188, y + 16, 120, 36, 18);
+        rr(ctx, W - 188, y + 14, 120, 32, 16);
         ctx.fillStyle = tagBg;
         ctx.fill();
         ctx.textAlign = 'center';
         ctx.fillStyle = tagFg;
-        ctx.font = `900 18px ${sans}`;
-        ctx.fillText(tagTxt, W - 128, y + 41, 108);
+        ctx.font = `900 17px ${sans}`;
+        ctx.fillText(tagTxt, W - 128, y + 36, 108);
 
         // Dual stacked bars: YOU (bright) vs OPPONENT (muted)
         const trackX = 160;
@@ -262,42 +262,76 @@ export function drawVsReelFrame(ctx, elapsedMs, opts) {
         // YOU row
         ctx.textAlign = 'left';
         ctx.fillStyle = '#6EE7B7';
-        ctx.font = `800 20px ${sans}`;
-        ctx.fillText(t.vsYou, 70, y + 86, 80);
-        rr(ctx, trackX, y + 68, trackW, 20, 10);
+        ctx.font = `800 19px ${sans}`;
+        ctx.fillText(t.vsYou, 70, y + 78, 80);
+        rr(ctx, trackX, y + 61, trackW, 18, 9);
         ctx.fillStyle = 'rgba(255,255,255,0.1)';
         ctx.fill();
         const myW = Math.max(20, Math.round((trackW * Math.max(8, row.myPct) / 100) * barP));
-        rr(ctx, trackX, y + 68, myW, 20, 10);
+        rr(ctx, trackX, y + 61, myW, 18, 9);
         const gr = ctx.createLinearGradient(trackX, 0, trackX + myW, 0);
         gr.addColorStop(0, row.c1); gr.addColorStop(1, row.c2);
         ctx.fillStyle = gr;
         ctx.fill();
         ctx.textAlign = 'right';
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = `800 21px ${sans}`;
+        ctx.font = `800 20px ${sans}`;
         const myStat = `${row.myLv > 0 ? `LV.${row.myLv} · ` : ''}${fmt(t.topBadge, { top: myTop })}`;
-        ctx.fillText(myStat, W - 68, y + 86, 186);
+        ctx.fillText(myStat, W - 68, y + 78, 186);
 
         // OPPONENT row
         ctx.textAlign = 'left';
         ctx.fillStyle = '#A1A1B5';
-        ctx.font = `700 19px ${sans}`;
-        ctx.fillText(t.vsFriend, 70, y + 128, 80);
-        rr(ctx, trackX, y + 112, trackW, 16, 8);
+        ctx.font = `700 18px ${sans}`;
+        ctx.fillText(t.vsFriend, 70, y + 116, 80);
+        rr(ctx, trackX, y + 101, trackW, 15, 8);
         ctx.fillStyle = 'rgba(255,255,255,0.08)';
         ctx.fill();
         const thW = Math.max(16, Math.round((trackW * Math.max(8, row.theirPct) / 100) * barP));
-        rr(ctx, trackX, y + 112, thW, 16, 8);
+        rr(ctx, trackX, y + 101, thW, 15, 8);
         ctx.fillStyle = 'rgba(255,255,255,0.34)';
         ctx.fill();
         ctx.textAlign = 'right';
         ctx.fillStyle = '#A1A1B5';
-        ctx.font = `700 19px ${sans}`;
+        ctx.font = `700 18px ${sans}`;
         const thStat = `${row.theirLv > 0 ? `LV.${row.theirLv} · ` : ''}${fmt(t.topBadge, { top: theirTop })}`;
-        ctx.fillText(thStat, W - 68, y + 128, 186);
+        ctx.fillText(thStat, W - 68, y + 116, 186);
         ctx.restore();
     });
+
+    // Sleek Bottom Brand + URL + Scannable QR Watermark (Zero lost screenshot viral traffic!)
+    ctx.save();
+    rr(ctx, 42, 892, W - 84, 86, 20);
+    ctx.fillStyle = 'rgba(255,255,255,0.045)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = accent;
+    ctx.beginPath(); ctx.arc(74, 922, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `900 22px ${sans}`;
+    ctx.fillText('NEURO', 92, 930);
+    const nw = ctx.measureText('NEURO').width;
+    ctx.fillStyle = accent;
+    ctx.fillText('20', 95 + nw, 930);
+    if (cardTag) {
+        ctx.fillStyle = '#A7F3D0';
+        ctx.font = `800 18px ${mono}`;
+        ctx.fillText(`·  ${cardTag}`, 132 + nw, 930, 380);
+    }
+    ctx.fillStyle = '#B8BACB';
+    ctx.font = `700 18px ${mono}`;
+    ctx.fillText('wonderpick.github.io/neuro20', 68, 960, 560);
+    if (qrCanvas) {
+        rr(ctx, W - 122, 899, 72, 72, 12);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.drawImage(qrCanvas, W - 118, 903, 64, 64);
+    }
+    ctx.restore();
 
     ctx.restore();
 

@@ -659,7 +659,9 @@ function buildRedirectStub({ lang, title, description, canonicalUrl, ogImageUrl,
       var q = new URLSearchParams(window.location.search);
       var c = q.get('c');
       var src = q.get('src');
-      var dest = '${relRoot}?lang=${lang}' + (c ? '&c=' + encodeURIComponent(c) : '') + (src ? '&src=' + encodeURIComponent(src) : '');
+      var room = q.get('room');
+      var live = q.get('live');
+      var dest = '${relRoot}?lang=${lang}' + (c ? '&c=' + encodeURIComponent(c) : '') + (src ? '&src=' + encodeURIComponent(src) : '') + (room ? '&room=' + encodeURIComponent(room) : '') + (live ? '&live=' + encodeURIComponent(live) : '');
       window.location.replace(dest);
     })();
   </script>

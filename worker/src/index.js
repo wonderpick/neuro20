@@ -9,6 +9,9 @@
  * - Fail-open on quota burst so frontend never breaks during mega-viral surges.
  */
 
+import { handleRoomAndFunnelRoutes, sanitizeNickname, validateFunnelEvent, validateRoomEntryPayload, verifyHostToken } from './rooms.js';
+export { sanitizeNickname, validateFunnelEvent, validateRoomEntryPayload, verifyHostToken };
+
 const ALLOWED_LANGS = new Set(['en', 'ko', 'ja', 'es', 'zh']);
 const ALLOWED_DEVICES = new Set(['pc', 'mobile']);
 const ALLOWED_COLORS = new Set(['emerald', 'coral', 'blue', 'violet', 'amber', 'pink']);
@@ -129,7 +132,8 @@ async function checkRateLimit(request) {
         const cache = caches.default;
         const cached = await cache.match(cacheUrl);
         const count = cached ? Number(await cached.text()) : 0;
-        if (count >= 18) return false;
+        // Relaxed for university/office NAT Wi-Fi (120 runs per 5-minute window per IP)
+        if (count >= 120) return false;
         await cache.put(
             cacheUrl,
             new Response(String(count + 1), { headers: { 'Cache-Control': 'max-age=300' } }),
@@ -151,7 +155,22 @@ export default {
         }
 
         if (url.pathname === '/api/health') {
-            return new Response(JSON.stringify({ ok: true, service: 'neuro20-telemetry', version: '4.0' }), { headers });
+            return new Response(JSON.stringify({ ok: true, service: 'neuro20-telemetry', version: '8.0' }), { headers });
+        }
+
+        // v8.0 Group Ranking Rooms, Streamer Live Raids & Funnel K-Factor Routes
+        if (url.pathname === '/api/event' || url.pathname === '/api/k-stats' || url.pathname.startsWith('/api/rooms')) {
+            if (request.method === 'POST') {
+                if (origin && !isAllowedOrigin(origin)) {
+                    return new Response(JSON.stringify({ ok: false, error: 'ORIGIN_BLOCKED' }), { status: 403, headers });
+                }
+                const allowed = await checkRateLimit(request);
+                if (!allowed) {
+                    return new Response(JSON.stringify({ ok: false, error: 'RATE_LIMITED' }), { status: 429, headers });
+                }
+            }
+            const roomRes = await handleRoomAndFunnelRoutes(request, env, url, headers);
+            if (roomRes) return roomRes;
         }
 
         if (url.pathname === '/api/stats' && request.method === 'GET') {
