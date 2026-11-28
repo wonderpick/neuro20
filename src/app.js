@@ -23,12 +23,13 @@ const DECOY_CLASSES = ['decoy-coral', 'decoy-violet', 'decoy-amber', 'decoy-blue
 const PENTATONIC_HZ = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
 const BEST_STORAGE_KEY = 'neuro20_best_age_v3';
 
+// True 1..7 flash position (0..6 decoys before GREEN) so green can strike on the 1st flash OR up to the 7th!
 const R1_PROFILES = [
-    { tier: 'easy', minDecoys: 1, maxDecoys: 2, minMs: 500, maxMs: 820 },
-    { tier: 'easy', minDecoys: 1, maxDecoys: 3, minMs: 440, maxMs: 760 },
-    { tier: 'normal', minDecoys: 2, maxDecoys: 4, minMs: 370, maxMs: 680 },
-    { tier: 'hard', minDecoys: 2, maxDecoys: 5, minMs: 310, maxMs: 600 },
-    { tier: 'extreme', minDecoys: 2, maxDecoys: 5, minMs: 260, maxMs: 540 },
+    { tier: 'easy', minDecoys: 0, maxDecoys: 6, minMs: 440, maxMs: 740 },
+    { tier: 'easy', minDecoys: 0, maxDecoys: 6, minMs: 400, maxMs: 700 },
+    { tier: 'normal', minDecoys: 0, maxDecoys: 6, minMs: 360, maxMs: 640 },
+    { tier: 'hard', minDecoys: 0, maxDecoys: 6, minMs: 320, maxMs: 580 },
+    { tier: 'extreme', minDecoys: 0, maxDecoys: 6, minMs: 280, maxMs: 520 },
 ];
 
 const INTRO_ICONS = {

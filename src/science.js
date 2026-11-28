@@ -277,7 +277,9 @@ export function evaluatePerformance({ reactionMs, bestDeltaE, memorySpan, refres
     const calibratedRt = Math.max(100, safeRt - hzBias);
 
     // Domain z-scores (positive = better than population median)
-    const zRt = clamp((238 - calibratedRt) / 36, -2.5, 2.5);
+    // Round 1 is a Go/No-Go Color Discrimination task (Donders Type-C + browser latency):
+    // realistic consumer-browser median ≈ 365ms, SD ≈ 62ms (fast 270–310ms, elite <265ms).
+    const zRt = clamp((365 - calibratedRt) / 62, -2.5, 2.5);
     const zColor = clamp((4.8 - safeDe) / 2.2, -2.2, 2.4);
     const zMem = clamp((safeSpan - 5.2) / 1.65, -2.5, 2.5);
 

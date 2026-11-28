@@ -155,3 +155,17 @@ test('N20-08 (v3.0 Progression): 12 escalating color levels (3x3->8x8, ΔE 16->1
     const dec = decodeChallenge(tok);
     assert.deepEqual(dec, { brainAge: god.brainAge, reactionMs: 175, bestDeltaE: 1.0, memorySpan: 12 });
 });
+
+
+test('N20-09 (User Playtest Ratchet): Go/No-Go color discrimination RT uses realistic ~365ms median (never Top 99% at 330ms) & 1..7 uniform decoy range', () => {
+    const fastHuman = evaluatePerformance({ reactionMs: 300, bestDeltaE: 4.0, memorySpan: 6, refreshHz: 60 });
+    const avgHuman = evaluatePerformance({ reactionMs: 365, bestDeltaE: 4.8, memorySpan: 5, refreshHz: 60 });
+    const fastTopRt = 100 - fastHuman.scores.reaction;
+    const avgTopRt = 100 - avgHuman.scores.reaction;
+    assert.ok(fastTopRt <= 20, `300ms Go/No-Go should be Top <= 20%, got Top ${fastTopRt}%`);
+    assert.ok(avgTopRt >= 40 && avgTopRt <= 60, `365ms Go/No-Go should be near median (40–60%), got Top ${avgTopRt}%`);
+
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const appSrc = fs.readFileSync(path.join(dir, '..', 'src', 'app.js'), 'utf8');
+    assert.ok(appSrc.includes('minDecoys: 0, maxDecoys: 6'), 'Round 1 must allow true 1..7 random flash positions (0..6 decoys)');
+});
