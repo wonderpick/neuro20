@@ -215,7 +215,7 @@ test('N20-10 (v4.0 QR + 5-SNS + 6-Hue Target): QR matrix valid, 5-SNS intents ca
     }
 });
 
-test('N20-11 (v6.0 Live Explosive Video Card + Wordle 2-Line Public Share + Separated Friend Reply + 280 OG Ratchet)', () => {
+test('N20-11 (v6.1 Strict System-vs-User Hygiene + 1-Shot Reveal + Zero-Download 5-Button Kakao/SNS Ratchet)', () => {
     const dir = path.dirname(fileURLToPath(import.meta.url));
     const root = path.join(dir, '..');
     const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -223,16 +223,20 @@ test('N20-11 (v6.0 Live Explosive Video Card + Wordle 2-Line Public Share + Sepa
     const resUiSrc = fs.readFileSync(path.join(root, 'src', 'result-ui.js'), 'utf8');
     const cardSrc = fs.readFileSync(path.join(root, 'src', 'share-card.js'), 'utf8');
     const videoSrc = fs.readFileSync(path.join(root, 'src', 'share-video.js'), 'utf8');
+    const telSrc = fs.readFileSync(path.join(root, 'src', 'telemetry.js'), 'utf8');
 
-    // 1. Consumer-pure minimal-text UI + live explosive video centerpiece + NO extra banner share button
-    assert.equal(/ΔE|\b310 ms\b|\b60Hz\b|hwNote|globalStatsDrawer|Works on phone|unifiedShareBtn|openVideoBtn/.test(htmlSrc), false, 'index.html must be consumer-pure with clean 1-row SNS dock');
+    // 1. ZERO system-internal status labels, ZERO forced file downloads, ZERO looping video restarts!
+    assert.equal(/ΔE|\b310 ms\b|\b60Hz\b|hwNote|globalStatsDrawer|Works on phone|unifiedShareBtn|openVideoBtn|reelStatusBadge|resScanOverlay|LIVE FX|영상 준비됨|ANALYZING|liveReelVideo/.test(htmlSrc), false, 'index.html must contain ZERO system status labels or looping video elements');
+    assert.equal(/triggerVideoDownload/.test(resUiSrc) || /triggerVideoDownload/.test(videoSrc), false, 'Zero forced file downloads anywhere (user must never manually download/attach)');
     assert.equal(/ΔE|\bm1Unit\b/.test(cardSrc), false, 'share-card.js must not show ΔE or ms');
     assert.equal(/ΔE|\bm1Unit\b/.test(videoSrc), false, 'share-video.js must not show ΔE or ms');
     assert.ok(appSrc.length < 30000, 'app.js stays lean and modular');
-    assert.ok(htmlSrc.includes('id="liveReelStage"') && htmlSrc.includes('id="liveReelVideo"') && htmlSrc.includes('id="bgRecCanvas"'), 'Result screen must render live explosive reel with non-display:none #bgRecCanvas');
+    assert.ok(htmlSrc.includes('id="liveReelStage"') && htmlSrc.includes('id="liveReelCanvas"') && htmlSrc.includes('id="bgRecCanvas"'), 'Result screen must render 1-shot reveal canvas with offscreen #bgRecCanvas');
+    assert.ok(htmlSrc.includes('data-sns="x"') && htmlSrc.includes('data-sns="threads"') && htmlSrc.includes('data-sns="messenger"') && htmlSrc.includes('data-sns="kakao"') && htmlSrc.includes('data-sns="copy"'), '5-button SNS dock (X, Threads, LINE/WhatsApp, Kakao, Copy) must all exist');
+    assert.ok(telSrc.includes('shareViaKakao') && telSrc.includes('preloadKakaoSdk') && telSrc.includes('Kakao.Share.sendDefault') && telSrc.includes("s.crossOrigin = 'anonymous'"), 'Official Kakao JS SDK integration must warm cleanly with timeout, reset & crossOrigin');
+    assert.ok(resUiSrc.includes("if (state.lang === 'ko')") && htmlSrc.includes('id="iconKakao"') && htmlSrc.includes('id="iconShare"'), 'Kakao SDK & yellow branding must be gated strictly to Korean locale');
     assert.ok(htmlSrc.includes('id="vsReplyBtn"') && htmlSrc.includes('id="dismissChallengerBtn"'), 'Friend win reply and solo-mode dismiss must stay cleanly separated');
     assert.ok(resUiSrc.includes('buildPublicShareBody') && resUiSrc.includes('handlePrivateFriendWinReply') && resUiSrc.includes('preloadFallbackVideo'), 'Public share must stay strictly separated from friend win reply and support pre-rendered MP4 fallback');
-    assert.ok(resUiSrc.includes("state.device === 'pc' && videoAsset"), 'Direct SNS intents must never trigger blocking file download popup on mobile');
     const cssSrc = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
     assert.ok(cssSrc.includes('object-fit: contain;') && !cssSrc.includes('object-fit: cover;'), '.reel-stage must use object-fit: contain so top logo & bottom QR never crop');
     const genSrc = fs.readFileSync(path.join(root, 'scripts', 'generate-og-assets.mjs'), 'utf8');

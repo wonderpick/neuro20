@@ -1,11 +1,16 @@
 /**
- * Neuro20 v5.5 — Global Anonymous Telemetry, Exact-Age (18..72) × 5-Lang Share URLs & Wordle Meter
- * - Routes every share link to /neuro20/{lang}/{exactBrainAge}/?c={token} so KakaoTalk, X, Threads,
- *   LINE, WhatsApp, and LinkedIn render the player's EXACT Brain Age scoreboard card, while
- *   Discord & Telegram auto-play the localized og:video MP4!
+ * Neuro20 v6.1 — Telemetry, Exact-Age (18..72) × 5-Lang Share URLs & Official Kakao SDK Integration
+ * - Zero manual downloads: all 5 SNS channels (X · Threads · LINE/WhatsApp · Kakao/App · Copy)
+ *   work directly with zero user file-saving friction.
+ * - Drop a free Kakao Developers JavaScript App Key into KAKAO_JS_KEY below to enable 1-tap PC &
+ *   Mobile native KakaoTalk Feed Card auto-sending via Kakao.Share.sendDefault().
  */
 export const TELEMETRY_API_BASE = 'https://neuro20-telemetry.apify-factory-rapidapi-gateway.workers.dev';
 export const CANONICAL_BASE = 'https://wonderpick.github.io/neuro20';
+export const KAKAO_JS_KEY = ''; // Set your free Kakao Developers JS key to enable 1-tap PC/Mobile KakaoTalk Feed Card!
+
+const KAKAO_SDK_URL = 'https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js';
+let kakaoLoadPromise = null;
 
 export function getTierMeta(topPercent) {
     if (topPercent <= 10) return { code: 'S+', slug: 's-plus', cls: 't-easy', accent: '#00E599', glow: '#22D3EE' };
@@ -20,6 +25,12 @@ export function buildLocalizedShareUrl({ lang = 'en', brainAge = 28, token = '' 
     const clampedAge = Math.max(18, Math.min(72, Math.round(Number(brainAge) || 28)));
     const suffix = token ? `?c=${encodeURIComponent(token)}` : '';
     return `${CANONICAL_BASE}/${safeLang}/${clampedAge}/${suffix}`;
+}
+
+export function buildLocalizedOgImageUrl({ lang = 'en', brainAge = 28 }) {
+    const safeLang = ['en', 'ko', 'ja', 'es', 'zh'].includes(lang) ? lang : 'en';
+    const clampedAge = Math.max(18, Math.min(72, Math.round(Number(brainAge) || 28)));
+    return `${CANONICAL_BASE}/assets/og/og-${safeLang}-${clampedAge}.jpg`;
 }
 
 export function buildEmojiMeter(pct, filledEmoji) {
@@ -42,11 +53,7 @@ export async function fetchGlobalStats(timeoutMs = 3000) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-        const res = await fetch(`${TELEMETRY_API_BASE}/api/stats`, {
-            method: 'GET',
-            signal: ctrl.signal,
-            mode: 'cors',
-        });
+        const res = await fetch(`${TELEMETRY_API_BASE}/api/stats`, { method: 'GET', signal: ctrl.signal, mode: 'cors' });
         if (!res.ok) return null;
         const data = await res.json();
         return data && data.ok ? data : null;
@@ -99,6 +106,77 @@ export async function copyTextSilent(full) {
     }
 }
 
+/**
+ * Silently warms Kakao JS SDK when KAKAO_JS_KEY is set (for KO users) so click-time share
+ * never waits on script loading or expires iOS Safari UserActivation.
+ */
+export function preloadKakaoSdk(timeoutMs = 2500) {
+    if (!KAKAO_JS_KEY || typeof window === 'undefined' || typeof document === 'undefined') return Promise.resolve(false);
+    if (window.Kakao?.Share?.sendDefault) return Promise.resolve(true);
+    if (kakaoLoadPromise) return kakaoLoadPromise;
+
+    kakaoLoadPromise = new Promise((resolve) => {
+        let done = false;
+        const finish = (ok) => {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            if (!ok) kakaoLoadPromise = null;
+            resolve(ok);
+        };
+        const timer = setTimeout(() => finish(false), timeoutMs);
+        const s = document.createElement('script');
+        s.src = KAKAO_SDK_URL;
+        s.async = true;
+        s.crossOrigin = 'anonymous';
+        s.onload = () => {
+            try {
+                if (window.Kakao && !window.Kakao.isInitialized()) window.Kakao.init(KAKAO_JS_KEY);
+                finish(Boolean(window.Kakao?.Share?.sendDefault));
+            } catch {
+                finish(false);
+            }
+        };
+        s.onerror = () => finish(false);
+        document.head.appendChild(s);
+    });
+    return kakaoLoadPromise;
+}
+
+/**
+ * Sends a native KakaoTalk Feed Card when KAKAO_JS_KEY is configured and SDK is ready.
+ * Returns true if KakaoTalk share dialog launched, false to fall through cleanly to OS Share / Copy.
+ */
+export async function shareViaKakao({ title, description, imageUrl, linkUrl, buttonTitle }) {
+    if (!KAKAO_JS_KEY || typeof window === 'undefined') return false;
+    try {
+        if (!window.Kakao?.Share?.sendDefault) {
+            const loaded = await preloadKakaoSdk(2500);
+            if (!loaded || !window.Kakao?.Share?.sendDefault) return false;
+        }
+        if (!window.Kakao.isInitialized()) window.Kakao.init(KAKAO_JS_KEY);
+        window.Kakao.Share.sendDefault({
+            objectType: 'feed',
+            content: {
+                title,
+                description,
+                imageUrl,
+                link: { mobileWebUrl: linkUrl, webUrl: linkUrl },
+            },
+            buttons: [
+                {
+                    title: buttonTitle,
+                    link: { mobileWebUrl: linkUrl, webUrl: linkUrl },
+                },
+            ],
+        });
+        return true;
+    } catch {
+        kakaoLoadPromise = null;
+        return false;
+    }
+}
+
 export function buildSnsIntent(platform, { text, url, lang = 'en' }) {
     const fullText = `${text}\n${url}`;
     const encText = encodeURIComponent(text);
@@ -117,6 +195,7 @@ export function buildSnsIntent(platform, { text, url, lang = 'en' }) {
             return { mode: 'intent', url: `https://wa.me/?text=${encFull}` };
         case 'linkedin':
             return { mode: 'intent', url: `https://www.linkedin.com/feed/?shareActive=true&text=${encFull}` };
+        case 'kakao':
         case 'native':
         default:
             return { mode: 'native', url };
@@ -137,7 +216,7 @@ export async function triggerSnsShare(platform, { title, text, url, lang = 'en',
             if (err && err.name === 'AbortError') return 'cancelled';
         }
     }
-    await copyTextSilent(`${text}\n${url}`);
-    if (typeof onCopied === 'function') onCopied();
+    const ok = await copyTextSilent(`${text}\n${url}`);
+    if (ok && typeof onCopied === 'function') onCopied();
     return 'copied';
 }

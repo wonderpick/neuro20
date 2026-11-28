@@ -1,25 +1,26 @@
 /**
- * Neuro20 v6.0 — Live Auto-Playing Explosive Video Card + Clean 1-Row SNS Dock & Separated Friend Reply
- * - Result Screen centerpiece IS the live auto-playing explosive 9:16 video reel (#liveReelStage)
- * - Clean 1-row SNS buttons ONLY (X · Threads · 카톡/앱 · LINE/WhatsApp · 링크복사)
- * - Wordle-grade 2-line public flex (ONLY my brain age + top % + emoji bars + exact-age URL)
- * - Automatic explosive MP4 delivery: uses personal recorded MP4, or pre-rendered `vid-{lang}.mp4`
- *   instantly if live MediaRecorder is unsupported or still encoding!
- * - Friend Victory Reply lives strictly inside the optional VS strip (NEVER leaks into public SNS!)
+ * Neuro20 v6.1 — 1-Shot Explosive Reveal Result Card + Zero-Download 5-Button SNS Dock
+ * - Strict System-vs-User separation: ZERO internal status badges ("LIVE FX", "영상 준비됨", "ANALYZING...").
+ * - Plays the explosive reveal animation ONCE cleanly and stops gracefully on the finished glowing card.
+ * - ZERO file downloads anywhere (never dumps files to disk or forces manual user attachment!).
+ * - Exact 5-button dock: X · Threads · LINE/WhatsApp · Kakao/Share (SDK + mobile auto-MP4 OS share) · Copy Link.
+ * - Private 1:1 Friend Victory Reply stays strictly inside #vsBattleCard (NEVER leaks into public SNS!).
  */
 import { encodeChallenge, evaluatePerformance, median } from './science.js';
 import { fmt } from './i18n.js';
-import { fireConfetti, playRevealFanfare, playTone } from './fx.js';
+import { fireConfetti, playRevealFanfare } from './fx.js';
 import {
     preloadFallbackVideo,
     recordShareVideo,
     shareVideoNatively,
-    triggerVideoDownload,
 } from './share-video.js';
 import {
     buildEmojiMeter,
+    buildLocalizedOgImageUrl,
     buildLocalizedShareUrl,
     copyTextSilent,
+    preloadKakaoSdk,
+    shareViaKakao,
     submitAnonymousRun,
     triggerSnsShare,
 } from './telemetry.js';
@@ -48,23 +49,7 @@ function savePersonalBest(age) {
 }
 
 export function createResultController({ state, getT, showScreen, clearTimers, renderLiveCounter }) {
-    let reelObjUrl = '';
     const fallbackVideoCache = new Map();
-
-    function revokeReelVideo() {
-        if (reelObjUrl) {
-            try { URL.revokeObjectURL(reelObjUrl); } catch {}
-            reelObjUrl = '';
-        }
-        const vid = $('liveReelVideo');
-        if (vid) {
-            try { vid.pause(); } catch {}
-            vid.removeAttribute('src');
-            vid.classList.add('hidden');
-        }
-        const cv = $('liveReelCanvas');
-        if (cv) cv.classList.remove('hidden');
-    }
 
     function ensureFallbackPreloaded(lang) {
         if (fallbackVideoCache.has(lang)) return fallbackVideoCache.get(lang);
@@ -111,7 +96,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
     }
 
     /**
-     * Public SNS copy: Wordle-grade 2-line zero-cringe flex (NEVER mentions sender/challenger!)
+     * Public SNS copy: Wordle-grade 2-line zero-cringe flex (NEVER mentions challenger/sender!)
      */
     function buildPublicShareBody(res) {
         const t = getT();
@@ -130,7 +115,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         state.toastTimer = setTimeout(() => {
             state.toastTimer = null;
             toast.classList.add('hidden');
-        }, 2600);
+        }, 2400);
     }
 
     function cancelBackgroundVideo() {
@@ -140,51 +125,20 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         }
     }
 
-    function playLoopingReelVideo(asset) {
-        const vid = $('liveReelVideo');
-        const cv = $('liveReelCanvas');
-        if (!vid || !asset || !asset.blob) return;
-        revokeReelVideo();
-        reelObjUrl = URL.createObjectURL(asset.blob);
-        vid.src = reelObjUrl;
-        vid.classList.remove('hidden');
-        if (cv) cv.classList.add('hidden');
-        vid.play().catch(() => {
-            // If autoplay blocked, keep final crisp canvas visible cleanly
-            vid.classList.add('hidden');
-            if (cv) cv.classList.remove('hidden');
-        });
-    }
-
     /**
-     * Launches live explosive 5s animation directly onto the visible Result Card (#liveReelCanvas)
-     * while simultaneously recording it via #bgRecCanvas into a real looping MP4/WebM!
+     * Plays the dramatic explosive reveal ONCE directly onto #liveReelCanvas and rests cleanly
+     * on the finished glowing card — while silently recording the MP4 on #bgRecCanvas for mobile OS share!
      */
-    function startLiveExplosiveReel(res) {
+    function runOneShotExplosiveReveal(res) {
         cancelBackgroundVideo();
         ensureFallbackPreloaded(state.lang);
 
         const recCanvas = $('bgRecCanvas');
         const liveCanvas = $('liveReelCanvas');
-        const badge = $('reelStatusBadge');
-        if (badge) {
-            badge.textContent = getT().reelBadgeLive;
-            badge.classList.remove('ready');
-        }
-
         const effRes = { ...res, topPercent: getEffectiveTop(res) };
         const duelUrl = getDuelUrl(res);
         const cacheKey = `${state.lang}:${effRes.brainAge}:${effRes.topPercent}:${state.r2ClearedLevel}:${state.r3ClearedLevel}`;
-        if (state.cachedVideoKey === cacheKey && state.cachedVideoAsset && state.cachedVideoAsset.blob) {
-            playLoopingReelVideo(state.cachedVideoAsset);
-            if (badge) {
-                badge.textContent = getT().reelBadgeMp4;
-                badge.classList.add('ready');
-            }
-            return;
-        }
 
-        revokeReelVideo();
         const job = recordShareVideo({
             canvasEl: recCanvas,
             mirrorCanvasEl: liveCanvas,
@@ -203,17 +157,6 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
             if (asset && asset.blob) {
                 state.cachedVideoKey = cacheKey;
                 state.cachedVideoAsset = asset;
-                playLoopingReelVideo(asset);
-                if (badge) {
-                    badge.textContent = getT().reelBadgeMp4;
-                    badge.classList.add('ready');
-                }
-            } else {
-                // Live MediaRecorder unavailable: keep crisp explosive canvas + fallback MP4 ready for share!
-                if (badge && state.fallbackVideoByLang[state.lang]) {
-                    badge.textContent = getT().reelBadgeMp4;
-                    badge.classList.add('ready');
-                }
             }
         });
     }
@@ -224,7 +167,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         return null;
     }
 
-    function renderResult(res, { animate = true } = {}) {
+    function renderResult(res) {
         const t = getT();
         const vs = getVsOutcome(res);
         const vsCard = $('vsBattleCard');
@@ -252,17 +195,12 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         }
 
         $('methodBody').textContent = t.methodBody;
-        if (animate || !state.cachedVideoAsset) {
-            startLiveExplosiveReel(res);
-        } else {
-            playLoopingReelVideo(state.cachedVideoAsset);
-        }
+        runOneShotExplosiveReveal(res);
     }
 
     function finishAllRounds() {
         clearTimers({ keepFx: true });
         cancelBackgroundVideo();
-        revokeReelVideo();
 
         const medRt = Math.round(median(state.r1Trials));
         const result = evaluatePerformance({
@@ -279,7 +217,20 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         ensureFallbackPreloaded(state.lang);
 
         showScreen('screenResult');
+        renderResult(result);
+        playRevealFanfare();
 
+        const vs = getVsOutcome(result);
+        if (result.topPercent <= 48 || state.lastIsNewBest || (vs && vs.kind === 'win')) {
+            // Fire celebratory screen confetti right as the 1.05s slam lands!
+            state.scanTimer = setTimeout(() => {
+                state.scanTimer = null;
+                if (!$('screenResult').classList.contains('active')) return;
+                fireConfetti(vs && vs.kind === 'win' ? 84 : 62);
+            }, 1050);
+        }
+
+        // Silent background global ranking submission (never clutters consumer UI)
         const reqId = ++state.submitSeq;
         submitAnonymousRun({
             rtMs: result.metrics.reactionMs,
@@ -293,33 +244,10 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
             targetColor: state.targetColor.key,
         }).then((live) => {
             if (!live || reqId !== state.submitSeq || !$('screenResult').classList.contains('active')) return;
-            const prevTop = getEffectiveTop(result);
             state.liveRunStats = live;
             state.globalStats = { ...(state.globalStats || {}), totalRuns: live.totalRuns };
             renderLiveCounter();
-            if (live.calibrationMode !== 'scientific_prior' && Number.isFinite(live.blendedTopPct) && live.blendedTopPct !== prevTop && !state.scanTimer) {
-                state.cachedVideoKey = '';
-                state.cachedVideoAsset = null;
-                startLiveExplosiveReel(result);
-            }
         });
-
-        const overlay = $('resScanOverlay');
-        overlay.classList.remove('hidden');
-        playTone(340, 0.14, 'sine', 0.04, 0);
-        playTone(520, 0.14, 'sine', 0.04, 0.2);
-
-        state.scanTimer = setTimeout(() => {
-            state.scanTimer = null;
-            if (!$('screenResult').classList.contains('active')) return;
-            overlay.classList.add('hidden');
-            renderResult(result, { animate: true });
-            playRevealFanfare();
-            const vs = getVsOutcome(result);
-            if (result.topPercent <= 48 || state.lastIsNewBest || (vs && vs.kind === 'win')) {
-                fireConfetti(vs && vs.kind === 'win' ? 84 : 62);
-            }
-        }, 550);
     }
 
     async function handleSnsClick(platform) {
@@ -329,39 +257,40 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         const url = getDuelUrl(state.lastResult);
         const title = fmt(t.shareLine1, { age: state.lastResult.brainAge, top: getEffectiveTop(state.lastResult) });
 
-        // 1. Copy Link button: pure clean copy (no unwanted video download!)
+        // 1. Copy Link
         if (platform === 'copy') {
             const ok = await copyTextSilent(`${text}\n${url}`);
             if (ok) showToast(t.copiedToast);
             return;
         }
 
-        // Grab personal recorded MP4 OR pre-rendered localized explosive MP4 synchronously!
-        const videoAsset = getBestReadyVideoAsset();
+        // 2. KakaoTalk (KO) / Native App Share (EN/JA/ES/ZH) — ZERO downloads!
+        if (platform === 'kakao') {
+            if (state.lang === 'ko') {
+                const sentKakao = await shareViaKakao({
+                    title,
+                    description: `⚡${buildEmojiMeter(state.lastResult.scores.reaction, '🟩')} 👁️${buildEmojiMeter(state.lastResult.scores.color, '🟪')} 🧩${buildEmojiMeter(state.lastResult.scores.memory, '🟦')}`,
+                    imageUrl: buildLocalizedOgImageUrl({ lang: state.lang, brainAge: state.lastResult.brainAge }),
+                    linkUrl: url,
+                    buttonTitle: t.videoCta.replace(/\s*→$/, ''),
+                });
+                if (sentKakao) return;
+            }
 
-        // 2. Native / Kakao / App Share button: tries OS share sheet with MP4 video + 2-line text + link!
-        if (platform === 'native') {
+            // Mobile OS Share Sheet: auto-attaches MP4 video (personal or pre-rendered fallback) + text + link with ZERO download!
+            const videoAsset = getBestReadyVideoAsset();
             if (videoAsset) {
                 const outcome = await shareVideoNatively(videoAsset, { title, text, url });
                 if (outcome === 'shared' || outcome === 'cancelled') return;
-                // Desktop / unsupported native file share: auto-save explosive MP4 + copy 2-line flex!
-                triggerVideoDownload(videoAsset, `neuro20-${state.lang}-${state.lastResult.brainAge}.mp4`);
-                await copyTextSilent(`${text}\n${url}`);
-                showToast(t.videoDropToast);
-                return;
             }
-            await triggerSnsShare('native', { title, text, url, lang: state.lang, onCopied: () => showToast(t.copiedToast) });
+
+            // Graceful clean fallback (no forced file download!)
+            await triggerSnsShare('kakao', { title, text, url, lang: state.lang, onCopied: () => showToast(t.copiedToast) });
             return;
         }
 
-        // 3. Direct SNS buttons (X · Threads · LINE/WhatsApp):
-        //    - Open direct pre-filled composer cleanly on both mobile & PC (no mobile download popup hijack!)
-        //    - On Desktop PC only, also auto-save ready explosive MP4 for instant 0-second drag-and-drop!
-        triggerSnsShare(platform, { title, text, url, lang: state.lang, onCopied: () => showToast(t.copiedToast) });
-        if (state.device === 'pc' && videoAsset) {
-            triggerVideoDownload(videoAsset, `neuro20-${state.lang}-${state.lastResult.brainAge}.mp4`);
-            showToast(t.videoDropToast);
-        }
+        // 3. Direct SNS Intents (X · Threads · LINE/WhatsApp) — clean 1-tap, ZERO file downloads!
+        await triggerSnsShare(platform, { title, text, url, lang: state.lang, onCopied: () => showToast(t.copiedToast) });
     }
 
     async function handlePrivateFriendWinReply() {
@@ -371,8 +300,19 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         const t = getT();
         const text = fmt(t.vsReplyText, { mine: vs.mine, theirs: vs.theirs });
         const url = getDuelUrl(state.lastResult);
-        const videoAsset = getBestReadyVideoAsset();
 
+        if (state.lang === 'ko') {
+            const sentKakao = await shareViaKakao({
+                title: text,
+                description: fmt(t.shareLine1, { age: state.lastResult.brainAge, top: getEffectiveTop(state.lastResult) }),
+                imageUrl: buildLocalizedOgImageUrl({ lang: state.lang, brainAge: state.lastResult.brainAge }),
+                linkUrl: url,
+                buttonTitle: t.videoCta.replace(/\s*→$/, ''),
+            });
+            if (sentKakao) return;
+        }
+
+        const videoAsset = getBestReadyVideoAsset();
         if (videoAsset) {
             const outcome = await shareVideoNatively(videoAsset, { title: text, text, url });
             if (outcome === 'shared' || outcome === 'cancelled') return;
@@ -391,6 +331,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
 
     function bindResultListeners() {
         ensureFallbackPreloaded(state.lang);
+        if (state.lang === 'ko') preloadKakaoSdk();
         $('vsReplyBtn').addEventListener('click', handlePrivateFriendWinReply);
         for (const btn of document.querySelectorAll('.sns-btn')) {
             btn.addEventListener('click', () => {
@@ -403,7 +344,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         finishAllRounds,
         renderResult,
         ensureFallbackPreloaded,
-        closeVideoStudio: () => { cancelBackgroundVideo(); revokeReelVideo(); },
+        closeVideoStudio: () => { cancelBackgroundVideo(); },
         bindResultListeners,
     };
 }

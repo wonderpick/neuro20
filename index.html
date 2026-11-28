@@ -153,14 +153,8 @@
       <div id="memStatus" class="play-status"></div>
     </section>
 
-    <!-- SCREEN 4: LIVE AUTO-PLAYING EXPLOSIVE VIDEO CARD + CLEAN 1-ROW SNS DOCK -->
+    <!-- SCREEN 4: 1-SHOT EXPLOSIVE REVEAL CARD + CLEAN 5-BUTTON SNS DOCK -->
     <section id="screenResult" class="screen screen-result" aria-live="polite">
-      <!-- 0.55s Opaque Laser Scan -->
-      <div id="resScanOverlay" class="scan-overlay hidden" aria-hidden="true">
-        <div class="scan-line"></div>
-        <span id="resScanLabel" class="scan-label" data-i18n="resScanLabel">ANALYZING...</span>
-      </div>
-
       <!-- Optional 1:1 Friend VS Strip (ONLY when playing from friend's link; Win reply stays strictly private!) -->
       <div id="vsBattleCard" class="vs-card hidden">
         <div class="vs-row">
@@ -170,14 +164,12 @@
         <button id="vsReplyBtn" class="btn-vs-reply hidden" type="button" data-i18n="vsReplyBtn">Reply to Friend With Win</button>
       </div>
 
-      <!-- CENTERPIECE: LIVE AUTO-PLAYING EXPLOSIVE FX VIDEO CARD (ZERO TEXT WALL!) -->
+      <!-- CENTERPIECE: 1-SHOT EXPLOSIVE REVEAL RESULT CARD (STOPS CLEANLY ON FINISHED CARD!) -->
       <div id="liveReelStage" class="reel-stage">
-        <span id="reelStatusBadge" class="reel-badge" data-i18n="reelBadgeLive">LIVE FX</span>
-        <video id="liveReelVideo" class="hidden" autoplay loop muted playsinline></video>
         <canvas id="liveReelCanvas" width="720" height="1280"></canvas>
       </div>
 
-      <!-- CLEAN 1-ROW DIRECT SNS SHARE DOCK ONLY (Wordle 2-line public flex + auto explosive video!) -->
+      <!-- CLEAN 1-ROW 5-BUTTON SNS DOCK: X · Threads · LINE/WhatsApp · Kakao/Share · Copy Link -->
       <div class="sns-dock">
         <button class="sns-btn" data-sns="x" type="button" aria-label="Share on X">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
@@ -187,13 +179,14 @@
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 0-2.5 5.4"/><path d="M15.5 11.5c0-2-1.4-3.3-3.5-3.3-2 0-3.3 1.2-3.3 3 0 1.9 1.4 3 3.4 3 1.9 0 3.4-1 3.4-3v1.3c0 1.5.9 2.5 2.2 2.5 1.4 0 2.3-1.2 2.3-3"/></svg>
           <span>Threads</span>
         </button>
-        <button class="sns-btn sns-btn-accent" data-sns="native" type="button" aria-label="Share with Video">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-          <span data-i18n="snsNative">Share App</span>
-        </button>
         <button class="sns-btn" data-sns="messenger" type="button" aria-label="Share via Messenger">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
           <span id="snsMessengerLbl" data-i18n="snsMessenger">LINE</span>
+        </button>
+        <button id="snsKakaoBtn" class="sns-btn sns-btn-kakao" data-sns="kakao" type="button" aria-label="Share">
+          <svg id="iconKakao" viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M12 3C6.48 3 2 6.58 2 11c0 2.84 1.87 5.33 4.68 6.74-.2.74-.74 2.68-.85 3.1-.14.53.2.52.42.38.17-.11 2.74-1.86 3.85-2.61.61.09 1.25.14 1.9.14 5.52 0 10-3.58 10-8s-4.48-8-10-8z"/></svg>
+          <svg id="iconShare" class="hidden" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span data-i18n="snsKakao">Kakao</span>
         </button>
         <button class="sns-btn" data-sns="copy" type="button" aria-label="Copy Link">
           <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>

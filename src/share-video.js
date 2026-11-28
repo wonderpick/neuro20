@@ -145,23 +145,16 @@ export function drawReelFrame(ctx, elapsedMs, opts) {
         ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
     }
 
-    // Top Brand + Live Progress Bar
+    // Clean Top Brand (NO system video timeline bar clutter!)
     ctx.textAlign = 'left';
     ctx.fillStyle = tier.accent;
-    ctx.beginPath(); ctx.arc(60, 68, 7.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(60, 74, 7.5, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `800 24px ${sans}`;
-    ctx.fillText('NEURO', 78, 76);
+    ctx.fillText('NEURO', 78, 82);
     const nw = ctx.measureText('NEURO').width;
     ctx.fillStyle = tier.accent;
-    ctx.fillText('20', 82 + nw, 76);
-
-    roundRect(ctx, 48, 98, W - 96, 5, 3);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fill();
-    roundRect(ctx, 48, 98, Math.max(8, (W - 96) * (sec / 5)), 5, 3);
-    ctx.fillStyle = tier.accent;
-    ctx.fill();
+    ctx.fillText('20', 82 + nw, 82);
 
     // PHASE 1: HYPER-SPEED VORTEX BUILDUP (0.0s -> 1.05s)
     if (sec < 1.05) {
@@ -608,21 +601,6 @@ export async function preloadFallbackVideo(lang = 'en') {
     } catch {
         return null;
     }
-}
-
-export function triggerVideoDownload(videoAsset, filename = 'neuro20-result.mp4') {
-    if (!videoAsset || !videoAsset.blob) return false;
-    const objUrl = URL.createObjectURL(videoAsset.blob);
-    const a = document.createElement('a');
-    a.href = objUrl;
-    a.download = videoAsset.file ? videoAsset.file.name : filename;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-        document.body.removeChild(a);
-        URL.revokeObjectURL(objUrl);
-    }, 150);
-    return true;
 }
 
 export async function shareVideoNatively(videoAsset, { title, text, url }) {

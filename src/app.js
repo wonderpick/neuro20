@@ -28,7 +28,7 @@ import {
     stopIntroDemo,
     unlockAudio,
 } from './fx.js';
-import { detectDeviceType, fetchGlobalStats } from './telemetry.js';
+import { detectDeviceType, fetchGlobalStats, preloadKakaoSdk } from './telemetry.js';
 import { createResultController } from './result-ui.js';
 
 const R1_PROFILES = [
@@ -78,7 +78,6 @@ const state = {
     r3DurationMs: 6000,
     noiseRaf: null,
     scanTimer: null,
-    ageAnimRaf: null,
     lastResult: null,
     lastIsNewBest: false,
     submitSeq: 0,
@@ -183,7 +182,6 @@ function clearTimers({ keepFx = false } = {}) {
     if (state.r3CountdownRaf) { cancelAnimationFrame(state.r3CountdownRaf); state.r3CountdownRaf = null; }
     if (state.noiseRaf) { cancelAnimationFrame(state.noiseRaf); state.noiseRaf = null; }
     if (state.scanTimer) { clearTimeout(state.scanTimer); state.scanTimer = null; }
-    if (state.ageAnimRaf) { cancelAnimationFrame(state.ageAnimRaf); state.ageAnimRaf = null; }
     if (!keepFx) clearFxCanvas();
 }
 
@@ -226,6 +224,18 @@ function applyI18n() {
     $('soundIconOff').classList.toggle('hidden', soundOn);
     $('soundToggle').setAttribute('aria-label', soundOn ? t.soundOn : t.soundOff);
     $('soundToggle').setAttribute('aria-pressed', String(soundOn));
+
+    // Match 4th button styling & icon cleanly to locale: Kakao yellow for KO, mint Share for EN/JA/ES/ZH
+    const isKo = state.lang === 'ko';
+    const kakaoBtn = $('snsKakaoBtn');
+    if (kakaoBtn) {
+        kakaoBtn.classList.toggle('sns-btn-kakao', isKo);
+        kakaoBtn.classList.toggle('sns-btn-accent', !isKo);
+        kakaoBtn.setAttribute('aria-label', t.snsKakao);
+        $('iconKakao').classList.toggle('hidden', !isKo);
+        $('iconShare').classList.toggle('hidden', isKo);
+    }
+    if (isKo) preloadKakaoSdk();
 
     if (state.challenger) {
         $('challengerPillText').textContent = fmt(t.challengerPill, { age: state.challenger.brainAge });
