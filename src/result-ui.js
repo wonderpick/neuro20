@@ -222,12 +222,12 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
 
         const vs = getVsOutcome(result);
         if (result.topPercent <= 48 || state.lastIsNewBest || (vs && vs.kind === 'win')) {
-            // Fire celebratory screen confetti right as the 1.05s slam lands!
+            // Fire celebratory screen confetti right as the 0.95s slam lands!
             state.scanTimer = setTimeout(() => {
                 state.scanTimer = null;
                 if (!$('screenResult').classList.contains('active')) return;
                 fireConfetti(vs && vs.kind === 'win' ? 84 : 62);
-            }, 1050);
+            }, 950);
         }
 
         // Silent background global ranking submission (never clutters consumer UI)

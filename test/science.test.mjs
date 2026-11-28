@@ -233,12 +233,12 @@ test('N20-11 (v6.1 Strict System-vs-User Hygiene + 1-Shot Reveal + Zero-Download
     assert.ok(appSrc.length < 30000, 'app.js stays lean and modular');
     assert.ok(htmlSrc.includes('id="liveReelStage"') && htmlSrc.includes('id="liveReelCanvas"') && htmlSrc.includes('id="bgRecCanvas"'), 'Result screen must render 1-shot reveal canvas with offscreen #bgRecCanvas');
     assert.ok(htmlSrc.includes('data-sns="x"') && htmlSrc.includes('data-sns="threads"') && htmlSrc.includes('data-sns="messenger"') && htmlSrc.includes('data-sns="kakao"') && htmlSrc.includes('data-sns="copy"'), '5-button SNS dock (X, Threads, LINE/WhatsApp, Kakao, Copy) must all exist');
-    assert.ok(telSrc.includes('shareViaKakao') && telSrc.includes('preloadKakaoSdk') && telSrc.includes('Kakao.Share.sendDefault') && telSrc.includes("s.crossOrigin = 'anonymous'"), 'Official Kakao JS SDK integration must warm cleanly with timeout, reset & crossOrigin');
+    assert.ok(telSrc.includes('shareViaKakao') && telSrc.includes('preloadKakaoSdk') && telSrc.includes('Kakao.Share.sendDefault') && telSrc.includes('imageWidth = 960') && telSrc.includes('imageHeight = 504') && telSrc.includes("s.crossOrigin = 'anonymous'"), 'Official Kakao JS SDK integration must send exact 960x504 aspect ratio and warm cleanly');
     assert.ok(resUiSrc.includes("if (state.lang === 'ko')") && htmlSrc.includes('id="iconKakao"') && htmlSrc.includes('id="iconShare"'), 'Kakao SDK & yellow branding must be gated strictly to Korean locale');
     assert.ok(htmlSrc.includes('id="vsReplyBtn"') && htmlSrc.includes('id="dismissChallengerBtn"'), 'Friend win reply and solo-mode dismiss must stay cleanly separated');
     assert.ok(resUiSrc.includes('buildPublicShareBody') && resUiSrc.includes('handlePrivateFriendWinReply') && resUiSrc.includes('preloadFallbackVideo'), 'Public share must stay strictly separated from friend win reply and support pre-rendered MP4 fallback');
     const cssSrc = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
-    assert.ok(cssSrc.includes('object-fit: contain;') && !cssSrc.includes('object-fit: cover;'), '.reel-stage must use object-fit: contain so top logo & bottom QR never crop');
+    assert.ok(cssSrc.includes('aspect-ratio: 4 / 5;') && cssSrc.includes('object-fit: contain;') && !cssSrc.includes('object-fit: cover;'), '.reel-stage must use full-width 4:5 aspect-ratio with object-fit: contain');
     const genSrc = fs.readFileSync(path.join(root, 'scripts', 'generate-og-assets.mjs'), 'utf8');
     assert.ok(genSrc.includes("'??' + p.ageUnit") && !genSrc.includes("'21' + p.ageUnit"), 'Shared fallback/og:video MP4 must be score-neutral (??) instead of hardcoding 21');
     for (const c of TARGET_COLORS) {

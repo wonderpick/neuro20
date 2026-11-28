@@ -147,7 +147,7 @@ export function preloadKakaoSdk(timeoutMs = 2500) {
  * Sends a native KakaoTalk Feed Card when KAKAO_JS_KEY is configured and SDK is ready.
  * Returns true if KakaoTalk share dialog launched, false to fall through cleanly to OS Share / Copy.
  */
-export async function shareViaKakao({ title, description, imageUrl, linkUrl, buttonTitle }) {
+export async function shareViaKakao({ title, description, imageUrl, imageWidth = 960, imageHeight = 504, linkUrl, buttonTitle }) {
     if (!KAKAO_JS_KEY || typeof window === 'undefined') return false;
     try {
         if (!window.Kakao?.Share?.sendDefault) {
@@ -161,6 +161,8 @@ export async function shareViaKakao({ title, description, imageUrl, linkUrl, but
                 title,
                 description,
                 imageUrl,
+                imageWidth,
+                imageHeight,
                 link: { mobileWebUrl: linkUrl, webUrl: linkUrl },
             },
             buttons: [

@@ -898,15 +898,13 @@ body {
 .btn-vs-reply:hover { background: rgba(0, 229, 153, 0.3); }
 .btn-vs-reply:active { transform: scale(0.98); }
 
-/* CENTERPIECE: EXACT 9:16 LIVE AUTO-PLAYING EXPLOSIVE VIDEO CARD (NEVER CROPPED!) */
+/* CENTERPIECE: FULL-WIDTH EDGE-TO-EDGE 4:5 RESULT CARD (FILLS MOBILE 100%, ZERO CROPPING!) */
 .reel-stage {
   position: relative;
-  height: min(62dvh, 540px);
-  width: auto;
-  max-width: 100%;
-  aspect-ratio: 9 / 16;
+  width: min(100%, 440px, calc(66dvh * 4 / 5));
+  aspect-ratio: 4 / 5;
   margin: 0 auto 14px;
-  border-radius: 22px;
+  border-radius: 24px;
   overflow: hidden;
   background: #07070B;
   border: 1.5px solid rgba(0, 229, 153, 0.42);
