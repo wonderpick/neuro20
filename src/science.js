@@ -159,30 +159,33 @@ const A_AXIS_ANCHORS = [
 ];
 
 export const REFLEX_LEVELS = [
-    { level: 1, tier: 'easy', decoyMin: 560, decoyMax: 740, windowMs: 920 },
-    { level: 2, tier: 'easy', decoyMin: 505, decoyMax: 675, windowMs: 820 },
-    { level: 3, tier: 'normal', decoyMin: 455, decoyMax: 615, windowMs: 730 },
-    { level: 4, tier: 'normal', decoyMin: 410, decoyMax: 555, windowMs: 650 },
-    { level: 5, tier: 'normal', decoyMin: 370, decoyMax: 500, windowMs: 580 },
-    { level: 6, tier: 'hard', decoyMin: 335, decoyMax: 450, windowMs: 515 },
-    { level: 7, tier: 'hard', decoyMin: 300, decoyMax: 405, windowMs: 455 },
-    { level: 8, tier: 'extreme', decoyMin: 270, decoyMax: 365, windowMs: 405 },
-    { level: 9, tier: 'extreme', decoyMin: 245, decoyMax: 330, windowMs: 360 },
-    { level: 10, tier: 'god', decoyMin: 225, decoyMax: 300, windowMs: 320 },
+    { level: 1, tier: 'easy', decoyMin: 600, decoyMax: 800, windowMs: 1000 },
+    { level: 2, tier: 'easy', decoyMin: 540, decoyMax: 720, windowMs: 880 },
+    { level: 3, tier: 'normal', decoyMin: 485, decoyMax: 650, windowMs: 770 },
+    { level: 4, tier: 'normal', decoyMin: 435, decoyMax: 585, windowMs: 675 },
+    { level: 5, tier: 'normal', decoyMin: 390, decoyMax: 525, windowMs: 595 },
+    { level: 6, tier: 'hard', decoyMin: 350, decoyMax: 470, windowMs: 525 },
+    { level: 7, tier: 'hard', decoyMin: 315, decoyMax: 420, windowMs: 465 },
+    { level: 8, tier: 'extreme', decoyMin: 280, decoyMax: 375, windowMs: 410 },
+    { level: 9, tier: 'extreme', decoyMin: 250, decoyMax: 335, windowMs: 365 },
+    { level: 10, tier: 'god', decoyMin: 225, decoyMax: 300, windowMs: 325 },
 ];
 
 /**
- * Compute representative reaction time (ms) from caught levels in Round 1.
- * Keeps real median touch reaction time for normal runs (>= 3 catches) while
- * preventing 0-catch NaN or 1-2 lucky early catches from cheesing Top 1%.
+ * Compute representative effective reaction time (ms) from caught levels in Round 1.
+ * Combines real median touch RT with a smooth, zero-cliff uncaught-level adjustment
+ * so early failures (LV.0–4) cannot exploit survivorship bias to look elite while
+ * faster real taps ALWAYS beat slower taps at the same cleared level.
  */
-export function computeReflexReactionMs(trials, clearedLevel = trials.length, failWindowMs = 700) {
+export function computeReflexReactionMs(trials, clearedLevel = trials.length, _failWindowMs = 700) {
     const valid = Array.isArray(trials) ? trials.filter((n) => Number.isFinite(n) && n >= 100) : [];
-    if (valid.length === 0) return 820;
-    if (clearedLevel >= 3) return Math.round(median(valid));
-    const penalty = Math.max(540, Math.round(failWindowMs || 700));
-    const padded = clearedLevel === 1 ? [valid[0], penalty] : [...valid, penalty, penalty];
-    return Math.round(median(padded));
+    const safeLv = clamp(Math.round(Number(clearedLevel) || 0), 0, REFLEX_LEVELS.length);
+    if (valid.length === 0 || safeLv === 0) return 840;
+    const rawMed = median(valid);
+    const unreached = REFLEX_LEVELS.length - safeLv;
+    // Smooth power curve: LV.10 -> +0ms, LV.8 -> +28ms, LV.6 -> +81ms, LV.3 -> +194ms, LV.1 -> +286ms
+    const missPenaltyMs = Math.round(Math.pow(unreached, 1.55) * 9.5);
+    return clamp(Math.round(rawMed + missPenaltyMs), 100, 1200);
 }
 
 export const COLOR_LEVELS = [
@@ -303,18 +306,18 @@ export function evaluatePerformance({ reactionMs, bestDeltaE, memorySpan, refres
     const hzBias = 500 / safeHz;
     const calibratedRt = Math.max(100, safeRt - hzBias);
 
-    // 1) Round 1 — Shifted Log-Normal Rare-Target Go/No-Go Color Discrimination RT (Donders Type-C + browser latency)
-    // Calibrated via 100,000-player Monte-Carlo simulation (t0 = 150ms, shift = 265ms => median ≈ 415ms, sigma_ln = 0.295).
+    // 1) Round 1 — Shifted Log-Normal 10-Level Passing-Color Go/No-Go Effective RT (real touch RT + smooth unreached-level censoring adjustment)
+    // Calibrated via 100,000-player passing-color Monte-Carlo simulation (t0 = 150ms, shift = 300ms => median ≈ 450ms, sigma_ln = 0.36).
     const rtShifted = Math.max(25, calibratedRt - 150);
-    const zRt = clamp((Math.log(265) - Math.log(rtShifted)) / 0.295, -2.5, 2.5);
+    const zRt = clamp((Math.log(300) - Math.log(rtShifted)) / 0.36, -2.5, 2.5);
 
-    // 2) Round 2 — Weber-Fechner log2(ΔE00) Timed Sudden-Death Staircase Color Acuity
-    // Calibrated via 100,000-player staircase simulation (empirical median ≈ ΔE 4.1 / LV.6, log2 SD ≈ 0.88).
-    const zColor = clamp((Math.log2(4.1) - Math.log2(safeDe)) / 0.88, -2.4, 2.4);
+    // 2) Round 2 — Weber-Fechner log2(ΔE00) Timed Sudden-Death Staircase Color Acuity (modern OLED/Retina calibrated)
+    // Calibrated via 100,000-player staircase simulation (empirical median ≈ ΔE 3.2 / LV.7, log2 SD ≈ 0.84).
+    const zColor = clamp((Math.log2(3.2) - Math.log2(safeDe)) / 0.84, -2.4, 2.4);
 
     // 3) Round 3 — Empirical Timed Sudden-Death Masked VPT Memory Span (3..12 tiles)
-    // Calibrated via 100,000-player staircase simulation (empirical 1-life median ≈ 6.0 tiles / LV.4, SD ≈ 2.05).
-    const zMem = clamp((safeSpan - 6.0) / 2.05, -2.5, 2.5);
+    // Calibrated via 100,000-player staircase simulation (empirical 1-life median ≈ 6.8 tiles / LV.4.8, SD ≈ 1.95).
+    const zMem = clamp((safeSpan - 6.8) / 1.95, -2.5, 2.5);
 
     const rtScore = Math.round(clamp(normalCdf(zRt) * 100, 1, 99));
     const colorScore = Math.round(clamp(normalCdf(zColor) * 100, 1, 99));
@@ -326,8 +329,8 @@ export function evaluatePerformance({ reactionMs, bestDeltaE, memorySpan, refres
     const percentile = Math.round(clamp(normalCdf(stdZ) * 100, 1, 99));
     const topPercent = clamp(100 - percentile, 1, 99);
 
-    // Perceptual Speed & Working-Memory Age Estimate (18..72)
-    const brainAge = Math.round(clamp(34 - stdZ * 8.5, 18, 72));
+    // Perceptual Speed & Working-Memory Age Estimate (18..72; P50 = 38 yrs, TOP 10% = 27 yrs, TOP 1% = 19 yrs)
+    const brainAge = Math.round(clamp(38 - stdZ * 8.2, 18, 72));
 
     let archetypeKey = 'balanced_tactician';
     if (stdZ >= 1.45) archetypeKey = 'apex_sensor';

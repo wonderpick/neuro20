@@ -19,7 +19,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COLOR_LEVELS, evaluatePerformance, median, MEMORY_LEVELS } from '../src/science.js';
+import { COLOR_LEVELS, computeReflexReactionMs, evaluatePerformance, MEMORY_LEVELS, REFLEX_LEVELS } from '../src/science.js';
 
 const N = Number(process.argv[2]) || 100_000;
 
@@ -104,24 +104,37 @@ for (let i = 0; i < N; i++) {
 
     const ageDelta = Math.max(0, age - 24);
 
-    // 1) Round 1: 5 trials of Rare-Target 0..6 Decoy Go/No-Go (Ex-Gaussian)
-    const mu = 315 + ageDelta * 1.15 + hw.lagMs - zLatentRt * 46;
-    const sigma = 38;
-    const tau = 62 + ageDelta * 0.4;
+    // 1) Round 1: Actual 10-Level Passing-Color Go/No-Go Ladder (Ex-Gaussian RT + decoy trap slip + windowMs pass-by cutoff)
+    const mu = 292 + ageDelta * 1.15 + hw.lagMs - zLatentRt * 42;
+    const sigma = 34;
+    const tau = 52 + ageDelta * 0.35;
     const trials = [];
-    for (let t = 0; t < 5; t++) {
-        const sample = mu + randNormal(rng) * sigma + randExp(rng, tau);
-        trials.push(Math.max(155, Math.min(1250, Math.round(sample))));
+    let r1Cleared = 0;
+    let r1FailWin = REFLEX_LEVELS[0].windowMs;
+    for (const lv of REFLEX_LEVELS) {
+        // Small realistic decoy false-alarm risk per level (~2.2% at LV.1 rising gently to ~5.5% at LV.10)
+        const trapSlipProb = 0.02 + (lv.level - 1) * 0.004;
+        if (rng() < trapSlipProb) {
+            r1FailWin = lv.windowMs;
+            break;
+        }
+        const sample = Math.max(145, Math.min(1250, Math.round(mu + randNormal(rng) * sigma + randExp(rng, tau))));
+        if (sample <= lv.windowMs) {
+            trials.push(sample);
+            r1Cleared = lv.level;
+        } else {
+            r1FailWin = lv.windowMs;
+            break;
+        }
     }
-    const rtMed = Math.round(median(trials));
+    const rtMed = computeReflexReactionMs(trials, r1Cleared, r1FailWin);
 
-    // 2) Round 2: Timed 12-level CIEDE2000 Shade Hunter (Weber-Fechner log2 threshold + 4% mild CVD tail)
+    // 2) Round 2: Timed 12-level CIEDE2000 Shade Hunter on modern OLED/Retina displays (4% mild CVD tail)
     const hasCvd = rng() < 0.04;
-    const log2Threshold = Math.log2(2.9) + ageDelta * 0.011 - zLatentColor * 0.62 + (hasCvd ? 1.35 : 0);
+    const log2Threshold = Math.log2(2.35) + ageDelta * 0.011 - zLatentColor * 0.58 + (hasCvd ? 1.35 : 0);
     const playerThresholdDe = Math.pow(2, log2Threshold);
     let bestDeltaE = null;
     for (const lv of COLOR_LEVELS) {
-        // Probabilistic pass curve around player's JND threshold
         const margin = Math.log2(lv.targetDeltaE) - Math.log2(playerThresholdDe);
         const passProb = 1 / (1 + Math.exp(-margin * 4.2));
         if (rng() < passProb) bestDeltaE = lv.targetDeltaE;
@@ -129,7 +142,7 @@ for (let i = 0; i < N; i++) {
     }
 
     // 3) Round 3: Timed 10-level Masked VPT Memory Matrix (3..12 tiles)
-    const memCap = 7.4 - ageDelta * 0.042 + zLatentMem * 1.75;
+    const memCap = 8.1 - ageDelta * 0.042 + zLatentMem * 1.68;
     let memorySpan = 0;
     for (const lv of MEMORY_LEVELS) {
         const margin = memCap - lv.span;

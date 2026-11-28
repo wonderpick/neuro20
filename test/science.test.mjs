@@ -44,9 +44,9 @@ test('N20-02: sRGB <-> CIELAB round-trip and calibrated color generator stay in 
 });
 
 test('N20-03: Psychophysics evaluation is monotonic (elite beats median beats slow) and bounded', () => {
-    const elite = evaluatePerformance({ reactionMs: 185, bestDeltaE: 2.2, memorySpan: 6, refreshHz: 120 });
-    const median = evaluatePerformance({ reactionMs: 245, bestDeltaE: 5.2, memorySpan: 5, refreshHz: 60 });
-    const slow = evaluatePerformance({ reactionMs: 360, bestDeltaE: 12.0, memorySpan: 3, refreshHz: 60 });
+    const elite = evaluatePerformance({ reactionMs: 245, bestDeltaE: 1.6, memorySpan: 9, refreshHz: 120 });
+    const median = evaluatePerformance({ reactionMs: 445, bestDeltaE: 3.1, memorySpan: 7, refreshHz: 60 });
+    const slow = evaluatePerformance({ reactionMs: 620, bestDeltaE: 9.0, memorySpan: 4, refreshHz: 60 });
 
     assert.ok(elite.brainAge < median.brainAge && median.brainAge < slow.brainAge);
     assert.ok(elite.topPercent < median.topPercent && median.topPercent < slow.topPercent);
@@ -159,20 +159,20 @@ test('N20-08 (v3.0 Progression): 12 escalating color levels (3x3->8x8, ΔE 16->1
 });
 
 
-test('N20-09 (100K Monte-Carlo Balance Ratchet): Shifted Log-Normal Go/No-Go RT, Weber-Fechner log-ΔE, timed VPT memory & 1..7 uniform decoy range', () => {
+test('N20-09 (100K Monte-Carlo Balance Ratchet): Shifted Log-Normal 10-Level Passing-Color RT, OLED Weber-Fechner log-ΔE, timed VPT memory & 1..7 uniform decoy range', () => {
     const cautious = evaluatePerformance({ reactionMs: 520, bestDeltaE: 4.0, memorySpan: 6, refreshHz: 60 });
-    const avgHuman = evaluatePerformance({ reactionMs: 420, bestDeltaE: 4.1, memorySpan: 6, refreshHz: 60 });
-    const strongMem = evaluatePerformance({ reactionMs: 360, bestDeltaE: 2.5, memorySpan: 9, refreshHz: 120 });
+    const avgHuman = evaluatePerformance({ reactionMs: 455, bestDeltaE: 3.1, memorySpan: 7, refreshHz: 60 });
+    const strongMem = evaluatePerformance({ reactionMs: 340, bestDeltaE: 2.0, memorySpan: 9, refreshHz: 120 });
 
-    // Cautious 520ms Go/No-Go must NEVER slam into Top 99% cliff
-    assert.ok(100 - cautious.scores.reaction <= 88, `520ms Go/No-Go should be <= Top 88%, got Top ${100 - cautious.scores.reaction}%`);
-    // 420ms Go/No-Go + ΔE 4.1 + 6 tiles should sit right near median (44..56%)
-    assert.ok(100 - avgHuman.scores.reaction >= 44 && 100 - avgHuman.scores.reaction <= 56);
-    assert.ok(100 - avgHuman.scores.color >= 44 && 100 - avgHuman.scores.color <= 56);
-    assert.ok(100 - avgHuman.scores.memory >= 44 && 100 - avgHuman.scores.memory <= 56);
-    // 9 tiles should be strong (Top 5..12%), NOT inflated Top 1%
+    // Cautious 520ms effective RT must NEVER slam into Top 99% cliff
+    assert.ok(100 - cautious.scores.reaction <= 82, `520ms Go/No-Go should be <= Top 82%, got Top ${100 - cautious.scores.reaction}%`);
+    // Midpoint human (455ms eff RT + ΔE 3.1/LV.7 + 7 tiles/LV.5) should sit right near median (42..56%)
+    assert.ok(100 - avgHuman.scores.reaction >= 42 && 100 - avgHuman.scores.reaction <= 56);
+    assert.ok(100 - avgHuman.scores.color >= 42 && 100 - avgHuman.scores.color <= 56);
+    assert.ok(100 - avgHuman.scores.memory >= 42 && 100 - avgHuman.scores.memory <= 56);
+    // 9 tiles should be strong (Top 10..18%), NOT inflated Top 1%
     const mem9Top = 100 - strongMem.scores.memory;
-    assert.ok(mem9Top >= 5 && mem9Top <= 12, `9 tiles should be Top 5..12%, got Top ${mem9Top}%`);
+    assert.ok(mem9Top >= 10 && mem9Top <= 18, `9 tiles should be Top 10..18%, got Top ${mem9Top}%`);
 
     const dir = path.dirname(fileURLToPath(import.meta.url));
     const appSrc = fs.readFileSync(path.join(dir, '..', 'src', 'app.js'), 'utf8');
@@ -294,11 +294,19 @@ test('N20-12 (v6.3 Passing-Color 10-Level Round 1 + Visual Intros): Monotonic sp
         assert.ok(REFLEX_LEVELS[i].decoyMax < REFLEX_LEVELS[i - 1].decoyMax, `LV.${i + 1} decoy flash speed must increase strictly`);
     }
 
-    // Touch-time scoring: 0 catches -> safe floor (820ms); 1-2 lucky catches can't cheese Top 1%; 3+ catches -> pure real median touch time!
-    assert.equal(computeReflexReactionMs([], 0, 920), 820);
-    assert.ok(computeReflexReactionMs([250], 1, 820) >= 500, '1 lucky LV.1 tap + LV.2 miss must not cheese elite RT');
-    assert.ok(computeReflexReactionMs([250, 270], 2, 730) >= 480, '2 early taps + LV.3 miss must not cheese elite RT');
-    assert.equal(computeReflexReactionMs([290, 260, 310, 280], 4, 580), 285);
+    // Smooth zero-cliff touch-time + level scoring:
+    // 0 catches -> 840ms; LV.1–3 early fail cannot exploit survivorship bias to look elite; LV.10 -> pure median touch RT!
+    assert.equal(computeReflexReactionMs([], 0, 1000), 840);
+    const lv1Fast = computeReflexReactionMs([250], 1, 880);
+    const lv2Fast = computeReflexReactionMs([250, 270], 2, 770);
+    const lv3Fast = computeReflexReactionMs([340, 340, 340], 3, 675);
+    const lv6Med = computeReflexReactionMs([350, 350, 350, 350, 350, 350], 6, 465);
+    const lv10Pure = computeReflexReactionMs([290, 260, 310, 280, 275, 295, 270, 285, 265, 280], 10, 325);
+    assert.ok(lv1Fast >= 520, `1 lucky LV.1 tap must not look elite (${lv1Fast}ms)`);
+    assert.ok(lv2Fast >= 490, `2 early taps must not look elite (${lv2Fast}ms)`);
+    assert.ok(lv3Fast >= 520, `LV.3 fail at 340ms must stay below median (${lv3Fast}ms)`);
+    assert.ok(lv1Fast > lv2Fast && lv3Fast > lv6Med && lv6Med > lv10Pure, 'Effective RT must improve smoothly across cleared levels');
+    assert.equal(lv10Pure, 280, 'LV.10 all-clear must equal exact median real touch time');
 
     const dir = path.dirname(fileURLToPath(import.meta.url));
     const root = path.join(dir, '..');

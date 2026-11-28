@@ -38,100 +38,100 @@
   "rawPopulation": {
     "reactionMs": {
       "p10": 343,
-      "p25": 379,
-      "p50": 420,
-      "p75": 462,
-      "p90": 502,
+      "p25": 388,
+      "p50": 446,
+      "p75": 516,
+      "p90": 598,
       "rateTop1Pct": 0,
       "rateTop10Pct": 0,
       "rateTop99Pct": 100
     },
     "bestDeltaE": {
-      "p10": 2,
-      "p25": 3.1,
-      "p50": 4,
+      "p10": 1.6,
+      "p25": 2.5,
+      "p50": 3.1,
       "p75": 5.2,
-      "p90": 9,
-      "rateTop1Pct": 0.61,
-      "rateTop10Pct": 95.09,
+      "p90": 6.8,
+      "rateTop1Pct": 1.4,
+      "rateTop10Pct": 97.84,
       "rateTop99Pct": 0
     },
     "memorySpan": {
       "p10": 4,
       "p25": 5,
-      "p50": 6,
+      "p50": 7,
       "p75": 8,
       "p90": 9,
-      "rateTop1Pct": 3.37,
-      "rateTop10Pct": 98.56,
+      "rateTop1Pct": 1.46,
+      "rateTop10Pct": 96.95,
       "rateTop99Pct": 0
     },
     "estimatedAge": {
-      "p10": 24,
-      "p25": 28,
-      "p50": 33,
-      "p75": 38,
-      "p90": 43,
+      "p10": 28,
+      "p25": 33,
+      "p50": 38,
+      "p75": 43,
+      "p90": 47,
       "rateTop1Pct": 0,
       "rateTop10Pct": 0,
       "rateTop99Pct": 0
     },
-    "ageCorrelationR": 0.343
+    "ageCorrelationR": 0.335
   },
   "percentileCalibration": {
     "reflexTopPct": {
-      "p10": 12,
-      "p25": 27,
-      "p50": 49,
-      "p75": 68,
-      "p90": 81,
-      "rateTop1Pct": 1.8,
-      "rateTop10Pct": 9.09,
-      "rateTop99Pct": 0.05
+      "p10": 9,
+      "p25": 24,
+      "p50": 46,
+      "p75": 69,
+      "p90": 86,
+      "rateTop1Pct": 1.78,
+      "rateTop10Pct": 11.09,
+      "rateTop99Pct": 2.21
     },
     "colorTopPct": {
       "p10": 12,
-      "p25": 32,
+      "p25": 34,
       "p50": 48,
-      "p75": 65,
+      "p75": 80,
       "p90": 90,
-      "rateTop1Pct": 0.61,
-      "rateTop10Pct": 5.62,
-      "rateTop99Pct": 1.84
+      "rateTop1Pct": 0,
+      "rateTop10Pct": 4.6,
+      "rateTop99Pct": 2.16
     },
     "memoryTopPct": {
-      "p10": 7,
-      "p25": 16,
-      "p50": 50,
-      "p75": 69,
-      "p90": 84,
-      "rateTop1Pct": 1.44,
-      "rateTop10Pct": 12.09,
-      "rateTop99Pct": 3.37
+      "p10": 13,
+      "p25": 27,
+      "p50": 46,
+      "p75": 82,
+      "p90": 92,
+      "rateTop1Pct": 0.79,
+      "rateTop10Pct": 8.64,
+      "rateTop99Pct": 1.46
     },
     "overallTopPct": {
       "p10": 11,
-      "p25": 25,
-      "p50": 47,
-      "p75": 70,
-      "p90": 85,
-      "rateTop1Pct": 0.96,
-      "rateTop10Pct": 9.28,
-      "rateTop99Pct": 0.42
+      "p25": 26,
+      "p50": 49,
+      "p75": 72,
+      "p90": 87,
+      "rateTop1Pct": 0.93,
+      "rateTop10Pct": 9.17,
+      "rateTop99Pct": 0.64
     }
   },
   "archetypeSharePct": {
-    "balanced_tactician": 31.6,
-    "matrix_architect": 23,
-    "reflex_sprinter": 19.7,
-    "chromatic_hawk": 19.5,
-    "apex_sensor": 6.2
+    "balanced_tactician": 31.7,
+    "reflex_sprinter": 24.3,
+    "matrix_architect": 20.8,
+    "chromatic_hawk": 17.2,
+    "apex_sensor": 6.1
   },
   "spotChecks": {
     "cautious_520ms_de4_span6": {
-      "brainAge": 39,
-      "percentile": 29,
-      "topPercent": 71,
+      "brainAge": 43,
+      "percentile": 27,
+      "topPercent": 73,
       "archetypeKey": "balanced_tactician",
       "refreshHz": 60,
       "colorUnresolved": false,
@@ -142,20 +142,20 @@
         "memorySpan": 6
       },
       "scores": {
-        "reaction": 15,
-        "color": 52,
-        "memory": 50
+        "reaction": 30,
+        "color": 35,
+        "memory": 34
       },
       "bars": {
-        "reaction": "🟩⬛⬛⬛⬛",
-        "color": "🟩🟩🟩⬛⬛",
-        "memory": "🟩🟩🟩⬛⬛"
+        "reaction": "🟩🟩⬛⬛⬛",
+        "color": "🟩🟩⬛⬛⬛",
+        "memory": "🟩🟩⬛⬛⬛"
       }
     },
     "average_420ms_de3_1_span7": {
-      "brainAge": 30,
-      "percentile": 67,
-      "topPercent": 33,
+      "brainAge": 36,
+      "percentile": 61,
+      "topPercent": 39,
       "archetypeKey": "balanced_tactician",
       "refreshHz": 60,
       "colorUnresolved": false,
@@ -166,9 +166,9 @@
         "memorySpan": 7
       },
       "scores": {
-        "reaction": 52,
-        "color": 68,
-        "memory": 69
+        "reaction": 65,
+        "color": 52,
+        "memory": 54
       },
       "bars": {
         "reaction": "🟩🟩🟩⬛⬛",
@@ -177,9 +177,9 @@
       }
     },
     "strong_330ms_de2_0_span9": {
-      "brainAge": 18,
-      "percentile": 97,
-      "topPercent": 3,
+      "brainAge": 25,
+      "percentile": 95,
+      "topPercent": 5,
       "archetypeKey": "apex_sensor",
       "refreshHz": 120,
       "colorUnresolved": false,
@@ -190,14 +190,14 @@
         "memorySpan": 9
       },
       "scores": {
-        "reaction": 92,
-        "color": 88,
-        "memory": 93
+        "reaction": 93,
+        "color": 79,
+        "memory": 87
       },
       "bars": {
         "reaction": "🟩🟩🟩🟩🟩",
         "color": "🟩🟩🟩🟩⬛",
-        "memory": "🟩🟩🟩🟩🟩"
+        "memory": "🟩🟩🟩🟩⬛"
       }
     },
     "god_275ms_de1_0_span12": {
@@ -215,7 +215,7 @@
       },
       "scores": {
         "reaction": 99,
-        "color": 99,
+        "color": 98,
         "memory": 99
       },
       "bars": {
