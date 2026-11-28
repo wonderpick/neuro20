@@ -146,8 +146,51 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
 
     function resolveReturnChannel() {
         const src = state.challengerSrc || '';
-        if (['kakao', 'x', 'threads', 'line', 'wa'].includes(src)) return src;
+        if (['kakao', 'instagram', 'x', 'threads', 'line', 'wa'].includes(src)) return src;
         return state.lang === 'ko' ? 'kakao' : 'copy';
+    }
+
+    function captureLiveCardImageFile() {
+        try {
+            const cv = $('liveReelCanvas');
+            if (!cv || typeof cv.toDataURL !== 'function') return null;
+            const dataUrl = cv.toDataURL('image/png');
+            const parts = dataUrl.split(',');
+            if (parts.length < 2) return null;
+            const bin = atob(parts[1]);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const age = state.lastResult ? state.lastResult.brainAge : 25;
+            return new File([bytes], `neuro20-${state.lang}-${age}.png`, { type: 'image/png' });
+        } catch {
+            return null;
+        }
+    }
+
+    async function shareToInstagram({ title, text, url, toastMsg }) {
+        // Silently copy challenge text + URL so Story Link Sticker / DM paste is 1 tap!
+        await copyTextSilent(`${text}\n${url}`);
+
+        // On mobile (iOS Safari / Android Chrome), open native OS Share Sheet with our exact 4:5 card PNG or MP4 attached!
+        const videoAsset = state.cachedVideoAsset && state.cachedVideoAsset.blob ? state.cachedVideoAsset : null;
+        if (videoAsset) {
+            const out = await shareVideoNatively(videoAsset, { title, text, url });
+            if (out === 'shared' || out === 'cancelled') return;
+        }
+        const imgFile = captureLiveCardImageFile();
+        if (imgFile && typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+            try {
+                if (!navigator.canShare || navigator.canShare({ files: [imgFile] })) {
+                    await navigator.share({ title, text: `${text}\n${url}`, files: [imgFile] });
+                    return;
+                }
+            } catch (err) {
+                if (err && err.name === 'AbortError') return;
+            }
+        }
+        // Desktop / unsupported browser fallback: link already copied + open Instagram cleanly
+        showToast(toastMsg);
+        window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
     }
 
     /**
@@ -328,6 +371,12 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
             return;
         }
 
+        // 1.5. Instagram (Mobile OS Share with exact 4:5 card/video + silent link copy; Desktop copy + open Instagram)
+        if (platform === 'instagram') {
+            await shareToInstagram({ title, text, url, toastMsg: t.igCopiedToast });
+            return;
+        }
+
         // 2. KakaoTalk (KO) / Native App Share (EN/JA/ES/ZH) — ZERO downloads!
         if (platform === 'kakao') {
             if (state.lang === 'ko') {
@@ -377,6 +426,11 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
                 buttonTitle: t.kakaoRematchCta,
             });
             if (sentKakao) return;
+        }
+
+        if (returnChannel === 'instagram') {
+            await shareToInstagram({ title: text, text, url, toastMsg: t.igCopiedToast });
+            return;
         }
 
         if (returnChannel === 'x' || returnChannel === 'threads') {

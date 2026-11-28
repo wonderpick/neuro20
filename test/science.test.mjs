@@ -360,9 +360,13 @@ test('N20-13 (v7.0 High-Speed R1 + Full-Screen VS Duel + Same-Community Victory 
     const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const resUiSrc = fs.readFileSync(path.join(root, 'src', 'result-ui.js'), 'utf8');
     const vsSrc = fs.readFileSync(path.join(root, 'src', 'vs-canvas.js'), 'utf8');
+    const cssSrc = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
     const stubSample = fs.readFileSync(path.join(root, 'ko', '28', 'index.html'), 'utf8');
     assert.ok(htmlSrc.includes('id="vsWinPrompt"') && htmlSrc.includes('id="vsWinSendBtn"'), 'Victory return prompt must exist in index.html');
-    assert.ok(resUiSrc.includes('resolveReturnChannel') && resUiSrc.includes('btn-rematch'), 'result-ui.js must route victory replies back to origin channel');
+    assert.ok(htmlSrc.includes('data-sns="instagram"') && cssSrc.includes('.sns-btn-ig') && cssSrc.includes('.sns-btn-line') && cssSrc.includes('.sns-btn-threads') && cssSrc.includes('.sns-btn-x'), '6-button brand-colored SNS dock with Instagram must exist');
+    assert.ok(resUiSrc.includes('resolveReturnChannel') && resUiSrc.includes('shareToInstagram') && resUiSrc.includes('btn-rematch'), 'result-ui.js must route victory replies and Instagram card sharing');
     assert.ok(vsSrc.includes('drawVsReelFrame'), 'vs-canvas.js must export full-screen VS battle card renderer');
     assert.ok(stubSample.includes("q.get('src')"), 'Redirect stubs must forward ?src= parameter');
+    const thIntent = buildSnsIntent('threads', { text: 'Top 10%', url: kakaoUrl, lang: 'ko' });
+    assert.ok(thIntent.url.includes('&url='), 'Threads intent must pass url= separately for rich OG card preview');
 });

@@ -23,7 +23,7 @@ export function getTierMeta(topPercent) {
 export function buildLocalizedShareUrl({ lang = 'en', brainAge = 28, token = '', src = '' }) {
     const safeLang = ['en', 'ko', 'ja', 'es', 'zh'].includes(lang) ? lang : 'en';
     const clampedAge = Math.max(18, Math.min(72, Math.round(Number(brainAge) || 28)));
-    const safeSrc = ['kakao', 'x', 'threads', 'line', 'wa', 'copy'].includes(src) ? src : '';
+    const safeSrc = ['kakao', 'instagram', 'x', 'threads', 'line', 'wa', 'copy'].includes(src) ? src : '';
     const qs = [];
     if (token) qs.push(`c=${encodeURIComponent(token)}`);
     if (safeSrc) qs.push(`src=${encodeURIComponent(safeSrc)}`);
@@ -191,9 +191,9 @@ export function buildSnsIntent(platform, { text, url, lang = 'en' }) {
 
     switch (platform) {
         case 'x':
-            return { mode: 'intent', url: `https://twitter.com/intent/tweet?text=${encText}&url=${encUrl}` };
+            return { mode: 'intent', url: `https://x.com/intent/tweet?text=${encText}&url=${encUrl}` };
         case 'threads':
-            return { mode: 'intent', url: `https://www.threads.net/intent/post?text=${encFull}` };
+            return { mode: 'intent', url: `https://www.threads.net/intent/post?text=${encText}&url=${encUrl}` };
         case 'messenger':
             if (lang === 'ko' || lang === 'ja') {
                 return { mode: 'intent', url: `https://line.me/R/msg/text/?${encFull}` };
@@ -201,6 +201,7 @@ export function buildSnsIntent(platform, { text, url, lang = 'en' }) {
             return { mode: 'intent', url: `https://wa.me/?text=${encFull}` };
         case 'linkedin':
             return { mode: 'intent', url: `https://www.linkedin.com/feed/?shareActive=true&text=${encFull}` };
+        case 'instagram':
         case 'kakao':
         case 'native':
         default:

@@ -1126,48 +1126,77 @@ body {
   box-shadow: 0 10px 26px rgba(244, 63, 94, 0.34);
 }
 
-/* CLEAN 1-ROW 5-BUTTON SNS SHARE DOCK */
+/* VIBRANT 3x2 BRAND-COLORED 6-COMMUNITY SNS SHARE DOCK */
 .sns-dock {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 7px;
-  margin-bottom: 10px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
 }
 
 .sns-btn {
-  border: none;
-  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
   background: var(--surface);
   color: #FAFAFA;
-  padding: 11px 4px;
+  padding: 11px 6px;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 7px;
   cursor: pointer;
   font-family: var(--font-sans);
-  font-size: 10.5px;
-  font-weight: 700;
-  transition: background 0.14s ease, transform 0.1s ease;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  transition: filter 0.14s ease, transform 0.1s ease, background 0.14s ease;
 }
 
-.sns-btn:hover { background: var(--surface-hover); }
-.sns-btn:active { transform: scale(0.94); }
+.sns-btn:hover { filter: brightness(1.14); }
+.sns-btn:active { transform: scale(0.95); }
 
 .sns-btn-kakao {
-  background: rgba(254, 229, 0, 0.16);
+  background: linear-gradient(135deg, rgba(254, 229, 0, 0.24), rgba(250, 204, 21, 0.14));
+  border-color: rgba(254, 229, 0, 0.58);
   color: #FEE500;
 }
 
-.sns-btn-kakao:hover { background: rgba(254, 229, 0, 0.26); }
-
 .sns-btn-accent {
-  background: rgba(0, 229, 153, 0.16);
+  background: linear-gradient(135deg, rgba(0, 229, 153, 0.22), rgba(34, 211, 238, 0.14));
+  border-color: rgba(0, 229, 153, 0.52);
   color: #6EE7B7;
 }
 
-.sns-btn-accent:hover { background: rgba(0, 229, 153, 0.26); }
+.sns-btn-ig {
+  background: linear-gradient(135deg, rgba(245, 133, 41, 0.24), rgba(221, 42, 123, 0.24), rgba(129, 52, 175, 0.24));
+  border-color: rgba(236, 72, 153, 0.58);
+  color: #F9A8D4;
+}
+
+.sns-btn-x {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.15), rgba(148, 163, 184, 0.08));
+  border-color: rgba(255, 255, 255, 0.42);
+  color: #FFFFFF;
+}
+
+.sns-btn-threads {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(99, 102, 241, 0.14));
+  border-color: rgba(192, 132, 252, 0.52);
+  color: #E9D5FF;
+}
+
+.sns-btn-line {
+  background: linear-gradient(135deg, rgba(6, 199, 85, 0.22), rgba(16, 185, 129, 0.14));
+  border-color: rgba(6, 199, 85, 0.55);
+  color: #4ADE80;
+}
+
+.sns-btn-copy {
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(59, 130, 246, 0.12));
+  border-color: rgba(34, 211, 238, 0.5);
+  color: #67E8F9;
+}
 
 .toast {
   margin-top: 10px;
