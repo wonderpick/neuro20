@@ -1,0 +1,104 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+    ciede2000,
+    COLOR_LEVELS,
+    decodeChallenge,
+    encodeChallenge,
+    evaluatePerformance,
+    generateCalibratedColorPair,
+    labToRgb,
+    rgbToLab,
+} from '../src/science.js';
+import { detectBrowserLang, I18N, SUPPORTED_LANGS } from '../src/i18n.js';
+
+test('N20-01: Exact CIEDE2000 matches Sharma, Wu & Dalal (2005) reference test pairs within 0.001', () => {
+    // Official Sharma et al. (2005) Table 1 pair #1: (50, 2.6772, -79.7751) vs (50, 0, -82.7485) -> 2.0425
+    const de1 = ciede2000({ L: 50.0, a: 2.6772, b: -79.7751 }, { L: 50.0, a: 0.0, b: -82.7485 });
+    assert.ok(Math.abs(de1 - 2.0425) < 0.001, `Expected 2.0425, got ${de1}`);
+
+    // Pair #2: (50, 3.1571, -77.2803) vs (50, 0, -82.7485) -> 2.8615
+    const de2 = ciede2000({ L: 50.0, a: 3.1571, b: -77.2803 }, { L: 50.0, a: 0.0, b: -82.7485 });
+    assert.ok(Math.abs(de2 - 2.8615) < 0.001, `Expected 2.8615, got ${de2}`);
+
+    // Identical colors = 0
+    assert.equal(ciede2000({ L: 60, a: 10, b: -20 }, { L: 60, a: 10, b: -20 }), 0);
+});
+
+test('N20-02: sRGB <-> CIELAB round-trip and calibrated color generator stay in gamut and hit target ΔE00', () => {
+    const lab = rgbToLab(64, 158, 210);
+    const back = labToRgb(lab.L, lab.a, lab.b);
+    assert.ok(Math.abs(back.r - 64) <= 1 && Math.abs(back.g - 158) <= 1 && Math.abs(back.b - 210) <= 1);
+
+    for (let i = 0; i < COLOR_LEVELS.length; i++) {
+        const pair = generateCalibratedColorPair(i, () => 0.25);
+        assert.notEqual(pair.baseCss, pair.oddCss);
+        assert.ok(
+            Math.abs(pair.actualDeltaE - pair.targetDeltaE) <= 0.8,
+            `Level ${i + 1} ΔE mismatch: actual=${pair.actualDeltaE}, target=${pair.targetDeltaE}`,
+        );
+    }
+});
+
+test('N20-03: Psychophysics evaluation is monotonic (elite beats median beats slow) and bounded', () => {
+    const elite = evaluatePerformance({ reactionMs: 185, bestDeltaE: 2.2, memorySpan: 6, refreshHz: 120 });
+    const median = evaluatePerformance({ reactionMs: 245, bestDeltaE: 5.2, memorySpan: 5, refreshHz: 60 });
+    const slow = evaluatePerformance({ reactionMs: 360, bestDeltaE: 12.0, memorySpan: 3, refreshHz: 60 });
+
+    assert.ok(elite.brainAge < median.brainAge && median.brainAge < slow.brainAge);
+    assert.ok(elite.topPercent < median.topPercent && median.topPercent < slow.topPercent);
+    assert.ok(elite.brainAge >= 18 && slow.brainAge <= 72);
+    assert.equal(elite.archetypeKey, 'apex_sensor');
+});
+
+test('N20-04: Challenge URL codec round-trips cleanly and rejects XSS / malformed params fail-closed', () => {
+    const res = evaluatePerformance({ reactionMs: 198, bestDeltaE: 3.3, memorySpan: 6, refreshHz: 60 });
+    const code = encodeChallenge(res);
+    const decoded = decodeChallenge(code);
+    assert.deepEqual(decoded, {
+        brainAge: res.brainAge,
+        reactionMs: 198,
+        bestDeltaE: 3.3,
+        memorySpan: 6,
+    });
+    assert.equal(decodeChallenge('<script>alert(1)</script>'), null);
+    assert.equal(decodeChallenge('99-999-99-9'), null);
+    assert.equal(decodeChallenge(''), null);
+});
+
+test('N20-05: Auto-detected 5-language i18n has 100% key & archetype parity across EN/KO/JA/ES/ZH', () => {
+    assert.equal(detectBrowserLang(['ko-KR', 'en-US']), 'ko');
+    assert.equal(detectBrowserLang(['ja']), 'ja');
+    assert.equal(detectBrowserLang(['es-MX']), 'es');
+    assert.equal(detectBrowserLang(['zh-TW']), 'zh');
+    assert.equal(detectBrowserLang(['fr-FR', 'de-DE']), 'en');
+
+    const baseKeys = Object.keys(I18N.en).sort();
+    const baseArchs = Object.keys(I18N.en.archetypes).sort();
+    for (const lang of SUPPORTED_LANGS) {
+        assert.deepEqual(Object.keys(I18N[lang]).sort(), baseKeys, `Key mismatch in ${lang}`);
+        assert.deepEqual(Object.keys(I18N[lang].archetypes).sort(), baseArchs, `Archetype mismatch in ${lang}`);
+    }
+});
+
+test('N20-06 (L3 Ratchet): Preserves memorySpan=0, marks bestDeltaE=null unresolved, alternates CIELAB axes, and produces coherent standardized composite percentile', () => {
+    const failedAll = evaluatePerformance({ reactionMs: 420, bestDeltaE: null, memorySpan: 0, refreshHz: 60 });
+    assert.equal(failedAll.metrics.memorySpan, 0);
+    assert.equal(failedAll.colorUnresolved, true);
+    assert.equal(failedAll.metrics.bestDeltaE, 20.0);
+
+    // Coherent standardized composite percentile: scoring Top 9%, Top 19%, Top 15% across 3 axes must beat Top 13% overall!
+    const strong = evaluatePerformance({ reactionMs: 194, bestDeltaE: 3.3, memorySpan: 6, refreshHz: 120 });
+    assert.ok(strong.topPercent <= 8, `Expected coherent standardized composite Top <= 8%, got Top ${strong.topPercent}%`);
+
+    // Strict axis alternation across levels 1..6
+    const axes = COLOR_LEVELS.map((_, i) => generateCalibratedColorPair(i, () => 0.3).axis);
+    for (let i = 1; i < axes.length; i++) {
+        assert.notEqual(axes[i], axes[i - 1], `Consecutive levels ${i} and ${i + 1} repeated axis ${axes[i]}`);
+    }
+
+    // Continuous Hz compensation: 240Hz has smaller half-frame bias than 60Hz
+    const r60 = evaluatePerformance({ reactionMs: 220, bestDeltaE: 4.9, memorySpan: 5, refreshHz: 60 });
+    const r240 = evaluatePerformance({ reactionMs: 220, bestDeltaE: 4.9, memorySpan: 5, refreshHz: 240 });
+    assert.ok(r60.metrics.calibratedRt < r240.metrics.calibratedRt);
+});

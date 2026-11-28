@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neuro20 — 20-Second Scientific Brain Speed Age Test</title>
+  <meta name="description" content="3 peer-reviewed perception benchmarks in 20 seconds: Visual Reflex (ms), CIEDE2000 Color JND (ΔE), and Masked Visual Working Memory. Zero login, 100% local." />
+  <meta property="og:title" content="Neuro20 — What Is Your Real Brain Speed Age?" />
+  <meta property="og:description" content="Take the 20-second scientific reflex, CIEDE2000 color JND, and visual memory benchmark. Can you beat Age 22?" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://wonderpick.github.io/neuro20/" />
+  <meta property="og:image" content="https://wonderpick.github.io/neuro20/assets/og-card.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="https://wonderpick.github.io/neuro20/assets/og-card.png" />
+  <meta name="theme-color" content="#070B14" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070B14'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%2322D3EE' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2310B981'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span class="brand-name">NEURO20</span>
+    </div>
+    <div class="topbar-controls">
+      <button id="soundToggle" class="icon-pill" type="button" aria-pressed="true">🔊</button>
+      <nav id="langBar" class="lang-bar" aria-label="Language"></nav>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- SCREEN 0: LANDING -->
+    <section id="screenLanding" class="card screen active" aria-live="polite">
+      <div id="challengerBanner" class="challenger-banner hidden"></div>
+      <div class="eyebrow" data-i18n="eyebrow">PSYCHOPHYSICS BENCHMARK · 20 SECONDS</div>
+      <h1 class="hero-title" data-i18n="heroTitle">What Is Your Real Brain Speed Age?</h1>
+      <p class="hero-sub" data-i18n="heroSub">3 peer-reviewed perception tests: Visual Reflex (ms), CIEDE2000 Color JND (ΔE), and Masked Visual Memory.</p>
+
+      <div class="preview-pills">
+        <div class="mini-stat"><span class="ms-k">R1</span><span class="ms-v" data-i18n="m1Name">Visual Reflex (SVRT)</span></div>
+        <div class="mini-stat"><span class="ms-k">R2</span><span class="ms-v" data-i18n="m2Name">Color JND (CIEDE2000)</span></div>
+        <div class="mini-stat"><span class="ms-k">R3</span><span class="ms-v" data-i18n="m3Name">Memory Span (VPT)</span></div>
+      </div>
+
+      <button id="startBtn" class="btn-primary btn-giant" type="button" data-i18n="startBtn">START 20s TEST</button>
+      <p class="hero-meta" data-i18n="heroMeta">No login · Works on phone &amp; desktop · Runs 100% locally</p>
+    </section>
+
+    <!-- SCREEN 1: ROUND 1 SVRT -->
+    <section id="screenR1" class="card screen" aria-live="polite">
+      <div class="round-head">
+        <span class="round-pill" id="r1Tag">ROUND 1 / 3</span>
+        <span class="hud-mono" id="r1TrialsHud">0 / 3</span>
+      </div>
+      <h2 class="round-title" data-i18n="r1Title">Simple Visual Reflex</h2>
+      <p class="round-desc" data-i18n="r1Desc">Tap or press SPACE the instant the screen flashes EMERALD.</p>
+
+      <button id="reflexPad" class="reflex-pad state-wait" type="button">
+        <span id="reflexLabel" class="reflex-label">WAIT FOR GREEN...</span>
+        <span id="reflexSub" class="reflex-sub"></span>
+      </button>
+    </section>
+
+    <!-- SCREEN 2: ROUND 2 CIEDE2000 COLOR HUNTER -->
+    <section id="screenR2" class="card screen" aria-live="polite">
+      <div class="round-head">
+        <span class="round-pill" id="r2Tag">ROUND 2 / 3</span>
+        <span class="hud-mono" id="r2Hud">Level 1/6 · ΔE₀₀ 15.0</span>
+      </div>
+      <h2 class="round-title" data-i18n="r2Title">CIEDE2000 Color Hunter</h2>
+      <p class="round-desc" data-i18n="r2Desc">Tap the 1 tile with a perceptually calibrated ΔE shift.</p>
+
+      <div id="colorGrid" class="color-grid grid-3" role="grid"></div>
+      <div id="colorStatus" class="status-line"></div>
+    </section>
+
+    <!-- SCREEN 3: ROUND 3 FLASH MEMORY MATRIX (VPT + ICONIC MASK) -->
+    <section id="screenR3" class="card screen" aria-live="polite">
+      <div class="round-head">
+        <span class="round-pill" id="r3Tag">ROUND 3 / 3</span>
+        <span class="hud-mono" id="r3Hud">Span 4 · Stage 1/3</span>
+      </div>
+      <h2 class="round-title" data-i18n="r3Title">Flash Memory Matrix</h2>
+      <p class="round-desc" data-i18n="r3Desc">Memorize the glowing squares (0.85s), survive the 280ms noise mask, then tap them.</p>
+
+      <div class="mem-stage-wrap">
+        <div id="memGrid" class="mem-grid" role="grid"></div>
+        <div id="memMask" class="mem-mask hidden" aria-hidden="true"></div>
+      </div>
+      <div id="memStatus" class="status-line"></div>
+    </section>
+
+    <!-- SCREEN 4: RESULTS + VIRAL SHARE -->
+    <section id="screenResult" class="card screen" aria-live="polite">
+      <div id="duelBanner" class="duel-banner hidden"></div>
+      <div class="res-eyebrow" data-i18n="resLabel">PERCEPTUAL SPEED &amp; MEMORY AGE</div>
+
+      <div class="res-hero">
+        <span id="resAge" class="res-age">22</span>
+        <span id="resAgeUnit" class="res-unit">yrs</span>
+      </div>
+
+      <div class="res-badges">
+        <span id="resTopBadge" class="badge-emerald">TOP 8%</span>
+        <span id="resArchBadge" class="badge-cyan">Lightning Sprinter</span>
+      </div>
+      <p id="resArchDesc" class="res-arch-desc"></p>
+
+      <div class="metrics-list">
+        <div class="metric-row">
+          <div class="metric-top">
+            <span class="metric-name" data-i18n="m1Name">Visual Reflex (SVRT)</span>
+            <span class="metric-right"><span id="resRtVal" class="metric-val">198 ms</span><span id="resRtPct" class="metric-pct pct-cyan">TOP 9%</span></span>
+          </div>
+          <div class="bar-track"><div id="barRt" class="bar-fill fill-cyan"></div></div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-top">
+            <span class="metric-name" data-i18n="m2Name">Color JND (CIEDE2000)</span>
+            <span class="metric-right"><span id="resDeVal" class="metric-val">ΔE 3.3</span><span id="resDePct" class="metric-pct pct-violet">TOP 19%</span></span>
+          </div>
+          <div class="bar-track"><div id="barDe" class="bar-fill fill-violet"></div></div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-top">
+            <span class="metric-name" data-i18n="m3Name">Memory Span (VPT)</span>
+            <span class="metric-right"><span id="resMemVal" class="metric-val">6 tiles</span><span id="resMemPct" class="metric-pct pct-emerald">TOP 15%</span></span>
+          </div>
+          <div class="bar-track"><div id="barMem" class="bar-fill fill-emerald"></div></div>
+        </div>
+      </div>
+
+      <div class="share-actions">
+        <button id="copyShareBtn" class="btn-primary" type="button" data-i18n="btnCopyShare">Copy Score + Challenge</button>
+        <button id="downloadPngBtn" class="btn-secondary" type="button" data-i18n="btnDownloadPng">Save Result Card (PNG)</button>
+        <button id="retryBtn" class="btn-ghost" type="button" data-i18n="btnRetry">Play Again</button>
+      </div>
+      <div id="toastMsg" class="toast hidden" role="status"></div>
+
+      <p id="hwNote" class="hw-note"></p>
+
+      <details class="method-drawer">
+        <summary data-i18n="methodTitle">Scientific Methodology &amp; Citations</summary>
+        <p id="methodBody" class="method-body"></p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <a href="https://x.com/shbg1004_" target="_blank" rel="noopener noreferrer" data-i18n="footerCredit">Built by BoGeun Kim · @shbg1004_</a>
+    <span class="sep">·</span>
+    <a href="https://github.com/wonderpick/neuro20" target="_blank" rel="noopener noreferrer">MIT Open Source</a>
+  </footer>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

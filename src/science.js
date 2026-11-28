@@ -1,0 +1,334 @@
+/**
+ * Neuro20 Psychophysics & Colorimetry Engine (Zero External Dependencies)
+ * Grounded in peer-reviewed normative research:
+ *  - SVRT: Woods et al. (2015), Frontiers in Human Neuroscience (n=1,469; 213ms calibrated / 231ms uncorrected; +0.55ms/yr slope)
+ *          & Der & Deary (2006), Psychology and Aging
+ *  - Color JND: Sharma, Wu & Dalal (2005) CIEDE2000 (Delta-E00); Knoblauch et al. (2001) & Paramei & Oakley (2014) JOSA A
+ *  - Visuospatial Working Memory: Della Sala et al. (1999) Visual Patterns Test (VPT) & Sperling (1960) iconic-memory masking
+ */
+
+const DEG = Math.PI / 180;
+const RAD = 180 / Math.PI;
+
+export function clamp(val, min, max) {
+    return Math.min(max, Math.max(min, val));
+}
+
+export function median(values) {
+    const arr = values.filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
+    if (arr.length === 0) return 0;
+    const mid = Math.floor(arr.length / 2);
+    return arr.length % 2 ? arr[mid] : (arr[mid - 1] + arr[mid]) / 2;
+}
+
+/** Convert sRGB [0..255] to CIE L*a*b* (D65 2-degree standard observer) */
+export function rgbToLab(r, g, b) {
+    const lin = (c) => {
+        const v = c / 255;
+        return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    };
+    const rl = lin(r);
+    const gl = lin(g);
+    const bl = lin(b);
+
+    const x = (rl * 0.4124564 + gl * 0.3575761 + bl * 0.1804375) / 0.95047;
+    const y = (rl * 0.2126729 + gl * 0.7151522 + bl * 0.0721750) / 1.00000;
+    const z = (rl * 0.0193339 + gl * 0.1191920 + bl * 0.9503041) / 1.08883;
+
+    const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const fx = f(x);
+    const fy = f(y);
+    const fz = f(z);
+
+    return {
+        L: 116 * fy - 16,
+        a: 500 * (fx - fy),
+        b: 200 * (fy - fz),
+    };
+}
+
+/** Convert CIE L*a*b* (D65) to clamped sRGB [0..255] + inGamut flag */
+export function labToRgb(L, a, b) {
+    const fy = (L + 16) / 116;
+    const fx = a / 500 + fy;
+    const fz = fy - b / 200;
+
+    const inv = (t) => {
+        const t3 = t * t * t;
+        return t3 > 0.008856 ? t3 : (t - 16 / 116) / 7.787;
+    };
+    const x = inv(fx) * 0.95047;
+    const y = inv(fy) * 1.00000;
+    const z = inv(fz) * 1.08883;
+
+    const rl = x * 3.2404542 + y * -1.5371385 + z * -0.4985314;
+    const gl = x * -0.9692660 + y * 1.8760108 + z * 0.0415560;
+    const bl = x * 0.0556434 + y * -0.2040259 + z * 1.0572252;
+
+    const inGamut = rl >= 0 && rl <= 1 && gl >= 0 && gl <= 1 && bl >= 0 && bl <= 1;
+    const compand = (u) => {
+        const c = clamp(u, 0, 1);
+        return Math.round((c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055) * 255);
+    };
+    return { r: compand(rl), g: compand(gl), b: compand(bl), inGamut };
+}
+
+/** Exact CIEDE2000 color-difference formula (Sharma, Wu & Dalal 2005) */
+export function ciede2000(lab1, lab2) {
+    const { L: L1, a: a1, b: b1 } = lab1;
+    const { L: L2, a: a2, b: b2 } = lab2;
+
+    const C1 = Math.hypot(a1, b1);
+    const C2 = Math.hypot(a2, b2);
+    const Cbar = (C1 + C2) / 2;
+    const Cbar7 = Math.pow(Cbar, 7);
+    const G = 0.5 * (1 - Math.sqrt(Cbar7 / (Cbar7 + 6103515625))); // 25^7
+
+    const a1p = (1 + G) * a1;
+    const a2p = (1 + G) * a2;
+    const C1p = Math.hypot(a1p, b1);
+    const C2p = Math.hypot(a2p, b2);
+
+    const hp = (bp, ap) => {
+        if (bp === 0 && ap === 0) return 0;
+        const h = Math.atan2(bp, ap) * RAD;
+        return h >= 0 ? h : h + 360;
+    };
+    const h1p = hp(b1, a1p);
+    const h2p = hp(b2, a2p);
+
+    const dLp = L2 - L1;
+    const dCp = C2p - C1p;
+
+    let dhp = 0;
+    if (C1p * C2p !== 0) {
+        const diff = h2p - h1p;
+        if (Math.abs(diff) <= 180) dhp = diff;
+        else if (diff > 180) dhp = diff - 360;
+        else dhp = diff + 360;
+    }
+    const dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin((dhp / 2) * DEG);
+
+    const Lbarp = (L1 + L2) / 2;
+    const Cbarp = (C1p + C2p) / 2;
+
+    let hbarp = h1p + h2p;
+    if (C1p * C2p !== 0) {
+        if (Math.abs(h1p - h2p) <= 180) hbarp = (h1p + h2p) / 2;
+        else if (h1p + h2p < 360) hbarp = (h1p + h2p + 360) / 2;
+        else hbarp = (h1p + h2p - 360) / 2;
+    }
+
+    const T =
+        1 -
+        0.17 * Math.cos((hbarp - 30) * DEG) +
+        0.24 * Math.cos(2 * hbarp * DEG) +
+        0.32 * Math.cos((3 * hbarp + 6) * DEG) -
+        0.20 * Math.cos((4 * hbarp - 63) * DEG);
+
+    const dTheta = 30 * Math.exp(-Math.pow((hbarp - 275) / 25, 2));
+    const Cbarp7 = Math.pow(Cbarp, 7);
+    const RC = 2 * Math.sqrt(Cbarp7 / (Cbarp7 + 6103515625));
+    const L50sq = Math.pow(Lbarp - 50, 2);
+    const SL = 1 + (0.015 * L50sq) / Math.sqrt(20 + L50sq);
+    const SC = 1 + 0.045 * Cbarp;
+    const SH = 1 + 0.015 * Cbarp * T;
+    const RT = -Math.sin(2 * dTheta * DEG) * RC;
+
+    const termL = dLp / SL;
+    const termC = dCp / SC;
+    const termH = dHp / SH;
+
+    return Math.sqrt(termL * termL + termC * termC + termH * termH + RT * termC * termH);
+}
+
+/**
+ * Curated sRGB-safe chromatic anchors strictly split by CIELAB b* (yellow-blue)
+ * and a* (red-green) axes so consecutive levels always alternate axes.
+ */
+const B_AXIS_ANCHORS = [
+    { name: 'b_cyan', L: 58, a: -18, b: -22, axis: 'b', dir: 1 },
+    { name: 'b_indigo', L: 48, a: 14, b: -34, axis: 'b', dir: 1 },
+    { name: 'b_amber', L: 65, a: 10, b: 36, axis: 'b', dir: -1 },
+];
+
+const A_AXIS_ANCHORS = [
+    { name: 'a_teal', L: 54, a: -26, b: 12, axis: 'a', dir: 1 },
+    { name: 'a_coral', L: 57, a: 34, b: 18, axis: 'a', dir: -1 },
+    { name: 'a_violet', L: 52, a: 28, b: -24, axis: 'a', dir: -1 },
+];
+
+export const COLOR_LEVELS = [
+    { level: 1, gridSize: 3, targetDeltaE: 15.0 },
+    { level: 2, gridSize: 3, targetDeltaE: 10.5 },
+    { level: 3, gridSize: 4, targetDeltaE: 7.2 },
+    { level: 4, gridSize: 4, targetDeltaE: 4.9 },
+    { level: 5, gridSize: 4, targetDeltaE: 3.3 },
+    { level: 6, gridSize: 4, targetDeltaE: 2.2 },
+];
+
+/**
+ * Generates an exact sRGB base/odd tile pair calibrated to targetDeltaE (CIEDE2000)
+ * via binary search in CIELAB space and quantized-sRGB verification.
+ * Strictly alternates CIELAB b* (Yellow-Blue) and a* (Red-Green) axes by level parity.
+ */
+export function generateCalibratedColorPair(levelIndex, rng = Math.random) {
+    const idx = clamp(levelIndex, 0, COLOR_LEVELS.length - 1);
+    const cfg = COLOR_LEVELS[idx];
+    const pool = idx % 2 === 0 ? B_AXIS_ANCHORS : A_AXIS_ANCHORS;
+    const anchor = pool[Math.floor(rng() * pool.length) % pool.length];
+    const baseRgb = labToRgb(anchor.L, anchor.a, anchor.b);
+    const baseLab = rgbToLab(baseRgb.r, baseRgb.g, baseRgb.b);
+
+    let lo = 0.5;
+    let hi = 45;
+    let bestRgb = baseRgb;
+    let bestDe = 0;
+    let bestErr = Infinity;
+
+    for (let iter = 0; iter < 18; iter++) {
+        const mid = (lo + hi) / 2;
+        const candLab = {
+            L: anchor.L,
+            a: anchor.a + (anchor.axis === 'a' ? mid * anchor.dir : 0),
+            b: anchor.b + (anchor.axis === 'b' ? mid * anchor.dir : 0),
+        };
+        const candRgb = labToRgb(candLab.L, candLab.a, candLab.b);
+        const actualLab = rgbToLab(candRgb.r, candRgb.g, candRgb.b);
+        const actualDe = ciede2000(baseLab, actualLab);
+        const err = Math.abs(actualDe - cfg.targetDeltaE);
+        if (err < bestErr && actualDe > 0.4) {
+            bestErr = err;
+            bestDe = actualDe;
+            bestRgb = candRgb;
+        }
+        if (actualDe < cfg.targetDeltaE) lo = mid;
+        else hi = mid;
+    }
+
+    const toCss = ({ r, g, b }) => `rgb(${r}, ${g}, ${b})`;
+    return {
+        level: cfg.level,
+        gridSize: cfg.gridSize,
+        axis: anchor.axis === 'b' ? 'CIELAB Yellow–Blue (b*)' : 'CIELAB Red–Green (a*)',
+        baseCss: toCss(baseRgb),
+        oddCss: toCss(bestRgb),
+        actualDeltaE: Number(bestDe.toFixed(1)),
+        targetDeltaE: cfg.targetDeltaE,
+    };
+}
+
+/** Standard normal CDF approximation (Abramowitz & Stegun 7.1.26) */
+function normalCdf(z) {
+    const sign = z < 0 ? -1 : 1;
+    const x = Math.abs(z) / Math.SQRT2;
+    const t = 1 / (1 + 0.3275911 * x);
+    const poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+    const erf = 1 - poly * Math.exp(-x * x);
+    return 0.5 * (1 + sign * erf);
+}
+
+// Theoretical SD of weighted sum (w1=0.38, w2=0.31, w3=0.31) assuming inter-domain r=0.25:
+// sqrt(0.38^2 + 0.31^2 + 0.31^2 + 2*0.25*(0.38*0.31 + 0.38*0.31 + 0.31*0.31)) ≈ 0.7088
+const COMPOSITE_Z_SD = Math.sqrt(
+    0.38 * 0.38 + 0.31 * 0.31 + 0.31 * 0.31 +
+    2 * 0.25 * (0.38 * 0.31 + 0.38 * 0.31 + 0.31 * 0.31),
+);
+
+/**
+ * Computes scientifically grounded domain scores, standardized composite percentile,
+ * perceptual speed & memory age estimate, and cognitive archetype.
+ */
+export function evaluatePerformance({ reactionMs, bestDeltaE, memorySpan, refreshHz = 60 }) {
+    const rawRt = Number(reactionMs);
+    const safeRt = clamp(Number.isFinite(rawRt) && rawRt > 0 ? rawRt : 350, 100, 900);
+
+    const colorFailedLv1 = bestDeltaE === null || bestDeltaE === undefined;
+    const rawDe = Number(bestDeltaE);
+    const safeDe = clamp(!colorFailedLv1 && Number.isFinite(rawDe) && rawDe > 0 ? rawDe : 20.0, 1.5, 20.0);
+
+    const rawSpan = Number(memorySpan);
+    const safeSpan = clamp(Number.isFinite(rawSpan) ? Math.round(rawSpan) : 0, 0, 8);
+
+    const safeHz = clamp(Number.isFinite(Number(refreshHz)) && Number(refreshHz) > 0 ? Number(refreshHz) : 60, 45, 360);
+    // Continuous expected half-frame wait compensation: 500 / refreshHz ms (e.g., 8.3ms @60Hz, 4.2ms @120Hz, 2.1ms @240Hz)
+    const hzBias = 500 / safeHz;
+    const calibratedRt = Math.max(100, safeRt - hzBias);
+
+    // Domain z-scores (positive = better than population median)
+    const zRt = clamp((238 - calibratedRt) / 36, -2.5, 2.5);
+    const zColor = clamp((5.4 - safeDe) / 2.4, -2.2, 2.4);
+    const zMem = clamp((safeSpan - 4.8) / 1.15, -2.5, 2.3);
+
+    const rtScore = Math.round(clamp(normalCdf(zRt) * 100, 1, 99));
+    const colorScore = Math.round(clamp(normalCdf(zColor) * 100, 1, 99));
+    const memScore = Math.round(clamp(normalCdf(zMem) * 100, 1, 99));
+
+    // Properly standardized composite z-score (mean=0, SD=1) so overall percentile is mathematically coherent
+    const rawCompositeZ = zRt * 0.38 + zColor * 0.31 + zMem * 0.31;
+    const stdZ = clamp(rawCompositeZ / COMPOSITE_Z_SD, -2.6, 2.6);
+    const percentile = Math.round(clamp(normalCdf(stdZ) * 100, 1, 99));
+    const topPercent = clamp(100 - percentile, 1, 99);
+
+    // Perceptual Speed & Working-Memory Age Estimate (18..72)
+    const brainAge = Math.round(clamp(34 - stdZ * 8.5, 18, 72));
+
+    let archetypeKey = 'balanced_tactician';
+    if (stdZ >= 1.45) archetypeKey = 'apex_sensor';
+    else if (zRt >= zColor + 0.35 && zRt >= zMem + 0.35) archetypeKey = 'reflex_sprinter';
+    else if (zColor >= zRt + 0.35 && zColor >= zMem + 0.35) archetypeKey = 'chromatic_hawk';
+    else if (zMem >= zRt + 0.35 && zMem >= zColor + 0.35) archetypeKey = 'matrix_architect';
+
+    const bar = (score) => {
+        const filled = clamp(Math.round(score / 20), 1, 5);
+        return '🟩'.repeat(filled) + '⬛'.repeat(5 - filled);
+    };
+
+    return {
+        brainAge,
+        percentile,
+        topPercent,
+        archetypeKey,
+        refreshHz: Math.round(safeHz),
+        colorUnresolved: colorFailedLv1 || safeDe >= 20.0,
+        metrics: {
+            reactionMs: Math.round(safeRt),
+            calibratedRt: Math.round(calibratedRt),
+            bestDeltaE: Number(safeDe.toFixed(1)),
+            memorySpan: safeSpan,
+        },
+        scores: {
+            reaction: rtScore,
+            color: colorScore,
+            memory: memScore,
+        },
+        bars: {
+            reaction: bar(rtScore),
+            color: bar(colorScore),
+            memory: bar(memScore),
+        },
+    };
+}
+
+/** Compact, XSS-safe URL challenge codec: ?c=22-194-3.3-6 */
+export function encodeChallenge(result) {
+    const a = clamp(Math.round(result.brainAge), 18, 72);
+    const rt = clamp(Math.round(result.metrics.reactionMs), 100, 900);
+    const de = clamp(Number(result.metrics.bestDeltaE), 1.5, 20).toFixed(1);
+    const sp = clamp(Math.round(result.metrics.memorySpan), 0, 8);
+    return `${a}-${rt}-${de}-${sp}`;
+}
+
+export function decodeChallenge(param) {
+    if (typeof param !== 'string') return null;
+    const m = param.trim().match(/^(\d{2})-(\d{3})-(\d{1,2}(?:\.\d)?)-(\d)$/);
+    if (!m) return null;
+    const brainAge = Number(m[1]);
+    const reactionMs = Number(m[2]);
+    const bestDeltaE = Number(m[3]);
+    const memorySpan = Number(m[4]);
+    if (brainAge < 18 || brainAge > 72 || reactionMs < 100 || reactionMs > 900 || bestDeltaE < 1.5 || bestDeltaE > 20 || memorySpan > 8) {
+        return null;
+    }
+    return { brainAge, reactionMs, bestDeltaE, memorySpan };
+}
