@@ -3,19 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Neuro20 — How Fast Is Your Brain Really?</title>
-  <meta name="description" content="20-second brain speed challenge: dodge decoy colors for green reflex, spot microscopic CIEDE2000 shade shifts, and recall 6 tiles past a static noise flash. Free, zero login." />
-  <meta property="og:title" content="Neuro20 — How Fast Is Your Brain Really?" />
-  <meta property="og:description" content="3 rapid brain-speed rounds in 20 seconds: Decoy-Color Reflex, Microscopic Shade Hunter, and Masked Flash Memory. Can you beat Age 21?" />
+  <title>Neuro20 — How Fast Is Your Brain?</title>
+  <meta name="description" content="3 escalating brain-speed challenges: blind decoy-color reflex, 12-level micro shade hunter, and 10-level expanding memory matrix. Free, zero login." />
+  <meta property="og:title" content="Neuro20 — How Fast Is Your Brain?" />
+  <meta property="og:description" content="Blind decoy reflex, 12-level color hunter, and 10-level memory matrix. Find your real brain speed age." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://wonderpick.github.io/neuro20/" />
   <meta property="og:image" content="https://wonderpick.github.io/neuro20/assets/og-card.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://wonderpick.github.io/neuro20/assets/og-card.png" />
-  <meta name="theme-color" content="#09090B" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%2309090B'/%3E%3Crect x='6' y='6' width='52' height='52' rx='14' fill='none' stroke='%2300E599' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='11' fill='%2300E599'/%3E%3C/svg%3E" />
+  <meta name="theme-color" content="#0A0A0D" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230A0A0D'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%2300E599'/%3E%3C/svg%3E" />
 
-  <!-- Commercial Studio Typography: Pretendard (KO) + Space Grotesk & Plus Jakarta Sans (Latin) + JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
@@ -24,215 +23,172 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <!-- Atmospheric Studio Backdrop -->
-  <div class="bg-stage" aria-hidden="true">
-    <div class="orb orb-1"></div>
-    <div class="orb orb-2"></div>
-    <div class="orb orb-3"></div>
-    <div class="bg-noise"></div>
-  </div>
   <canvas id="fxCanvas" class="fx-canvas" aria-hidden="true"></canvas>
 
+  <!-- Minimal Full-Bleed Header -->
   <header class="topbar">
     <button id="brandHomeBtn" class="brand" type="button" aria-label="Neuro20 Home">
-      <span class="brand-mark" aria-hidden="true">
-        <span class="brand-core"></span>
-      </span>
-      <span class="brand-name">NEURO<span class="brand-accent">20</span></span>
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">NEURO<span>20</span></span>
     </button>
-    <div class="topbar-controls">
-      <button id="soundToggle" class="icon-btn" type="button" aria-pressed="true" aria-label="Sound ON">
-        <svg id="soundIconOn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
-        <svg id="soundIconOff" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+    <div class="topbar-right">
+      <button id="soundToggle" class="bare-icon" type="button" aria-pressed="true" aria-label="Sound ON">
+        <svg id="soundIconOn" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
+        <svg id="soundIconOff" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
       </button>
       <nav id="langBar" class="lang-bar" aria-label="Language"></nav>
     </div>
   </header>
 
-  <main class="shell">
-    <!-- Live 3-Round Segmented Progress Bar (visible during gameplay) -->
-    <div id="gameProgress" class="game-progress hidden" aria-hidden="true">
-      <div class="gp-seg" id="gp1"><span class="gp-fill"></span></div>
-      <div class="gp-seg" id="gp2"><span class="gp-fill"></span></div>
-      <div class="gp-seg" id="gp3"><span class="gp-fill"></span></div>
-    </div>
+  <!-- Thin Segmented Stage Indicator (only visible in gameplay) -->
+  <div id="stageBar" class="stage-bar hidden" aria-hidden="true">
+    <span class="sb-seg" id="sb1"><i class="sb-fill"></i></span>
+    <span class="sb-seg" id="sb2"><i class="sb-fill"></i></span>
+    <span class="sb-seg" id="sb3"><i class="sb-fill"></i></span>
+  </div>
 
-    <!-- SCREEN 0: COMMERCIAL GAME LANDING -->
-    <section id="screenLanding" class="card screen active" aria-live="polite">
-      <div id="challengerBanner" class="challenger-banner hidden"></div>
+  <main class="stage">
+    <!-- SCREEN 0: ULTRA-CLEAN LANDING -->
+    <section id="screenLanding" class="screen active" aria-live="polite">
+      <div id="challengerBanner" class="challenger-pill hidden"></div>
 
-      <div class="hero-pill">
-        <span class="live-dot" aria-hidden="true"></span>
-        <span data-i18n="eyebrow">20-SECOND BRAIN SPEED CHALLENGE</span>
-      </div>
+      <h1 class="hero-title" data-i18n="heroTitle">How fast is your brain?</h1>
+      <p class="hero-sub" data-i18n="heroSub">Three escalating tests of reflex, color vision, and memory.</p>
 
-      <h1 class="hero-title" data-i18n="heroTitle">How Fast Is Your Brain Really?</h1>
-      <p class="hero-sub" data-i18n="heroSub">3 arcade-fast perception tests. Dodge fake colors, spot microscopic shade shifts, and beat a static memory wipe.</p>
-
-      <!-- Live Animated Mini Game Preview Strip -->
-      <div class="live-showcase" aria-hidden="true">
-        <div class="showcase-chip sc-reflex">
-          <div class="sc-visual sc-cycle-box">
-            <span class="sc-go-dot"></span>
-          </div>
-          <div class="sc-copy">
-            <span class="sc-step">01</span>
-            <strong data-i18n="guide1Title">Catch Green</strong>
-            <span class="sc-desc" data-i18n="guide1Desc">Ignore fake colors — tap on GREEN!</span>
-          </div>
+      <div class="steps-row" aria-hidden="true">
+        <div class="step-item">
+          <span class="step-glyph glyph-reflex"></span>
+          <strong data-i18n="guide1Title">Catch Green</strong>
+          <small data-i18n="guide1Sub">5 speeds</small>
         </div>
-        <div class="showcase-chip sc-color">
-          <div class="sc-visual sc-mini-grid">
-            <span></span><span></span><span></span>
-            <span></span><span class="odd"></span><span></span>
-            <span></span><span></span><span></span>
-          </div>
-          <div class="sc-copy">
-            <span class="sc-step">02</span>
-            <strong data-i18n="guide2Title">Odd Shade</strong>
-            <span class="sc-desc" data-i18n="guide2Desc">Find the 1 subtly shifted tile</span>
-          </div>
+        <div class="step-item">
+          <span class="step-glyph glyph-color"><i></i><i></i><i></i><i></i></span>
+          <strong data-i18n="guide2Title">Odd Shade</strong>
+          <small data-i18n="guide2Sub">12 levels</small>
         </div>
-        <div class="showcase-chip sc-mem">
-          <div class="sc-visual sc-mem-grid">
-            <span class="lit"></span><span></span><span class="lit"></span>
-            <span></span><span class="lit"></span><span></span>
-            <span class="lit"></span><span></span><span></span>
-          </div>
-          <div class="sc-copy">
-            <span class="sc-step">03</span>
-            <strong data-i18n="guide3Title">Flash Recall</strong>
-            <span class="sc-desc" data-i18n="guide3Desc">Remember tiles past static noise</span>
-          </div>
+        <div class="step-item">
+          <span class="step-glyph glyph-mem"><i class="on"></i><i></i><i></i><i class="on"></i></span>
+          <strong data-i18n="guide3Title">Memory</strong>
+          <small data-i18n="guide3Sub">10 levels</small>
         </div>
       </div>
 
-      <button id="startBtn" class="btn-arcade btn-giant" type="button">
-        <span class="btn-label" data-i18n="startBtn">PLAY NOW · 20s</span>
-        <span class="btn-arrow" aria-hidden="true">→</span>
-      </button>
-
-      <div class="trust-strip">
-        <span data-i18n="heroMeta">No login · Instant on mobile &amp; PC · 100% local</span>
-      </div>
+      <button id="startBtn" class="btn-primary" type="button" data-i18n="startBtn">Start Test</button>
+      <p class="footnote" data-i18n="heroMeta">No login · 100% local · Instant friend duel</p>
     </section>
 
-    <!-- SCREEN 1: ROUND 1 DECOY-COLOR REFLEX CATCH -->
-    <section id="screenR1" class="card screen" aria-live="polite">
-      <div class="round-head">
-        <span class="round-pill pill-emerald" id="r1Tag">ROUND 1 / 3</span>
-        <div class="trial-dots" id="r1Dots" aria-label="Trial progress">
-          <span class="tdot"></span><span class="tdot"></span><span class="tdot"></span>
-        </div>
-        <span class="hud-mono" id="r1TrialsHud">0 / 3</span>
-      </div>
+    <!-- SHARED PER-ROUND PRE-START BRIEFING (Clean 1-tap start before every round!) -->
+    <section id="screenIntro" class="screen screen-center" aria-live="polite">
+      <span id="introKicker" class="intro-kicker">ROUND 01 / 03</span>
+      <div id="introVisual" class="intro-visual" aria-hidden="true"></div>
+      <h2 id="introTitle" class="intro-title">Catch the Green</h2>
+      <p id="introDesc" class="intro-desc">Colors flash at random. Tap only when it turns green.</p>
+      <div id="introMeta" class="intro-meta"></div>
+      <button id="introGoBtn" class="btn-primary" type="button" data-i18n="roundStartBtn">Ready · Start</button>
+    </section>
 
-      <h2 class="round-title" data-i18n="r1Title">Decoy Color Reflex</h2>
-      <p class="round-desc" data-i18n="r1Desc">Colors will fake you out — tap or press SPACE only on GREEN!</p>
+    <!-- SCREEN 1: ROUND 1 BLIND DECOY REFLEX -->
+    <section id="screenR1" class="screen screen-play" aria-live="polite">
+      <div class="hud-row">
+        <div class="hud-left">
+          <span class="hud-label" data-i18n="r1Short">REFLEX</span>
+          <span id="r1Tier" class="tier-tag t-easy">WARMUP</span>
+        </div>
+        <div id="r1Dots" class="mini-dots" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
 
       <button id="reflexPad" class="reflex-pad state-wait" type="button">
         <span id="reflexRing" class="reflex-ring" aria-hidden="true"></span>
-        <span id="reflexBadge" class="reflex-badge">READY</span>
-        <span id="reflexLabel" class="reflex-label">WAIT FOR GREEN...</span>
-        <span id="reflexSub" class="reflex-sub"></span>
+        <span id="reflexLabel" class="reflex-label">WAIT</span>
+        <span id="reflexHint" class="reflex-hint"></span>
       </button>
     </section>
 
-    <!-- SCREEN 2: ROUND 2 CIEDE2000 COLOR HUNTER -->
-    <section id="screenR2" class="card screen" aria-live="polite">
-      <div class="round-head">
-        <span class="round-pill pill-violet" id="r2Tag">ROUND 2 / 3</span>
-        <div class="level-pips" id="r2Pips" aria-label="Level progress">
-          <span class="lpip"></span><span class="lpip"></span><span class="lpip"></span>
-          <span class="lpip"></span><span class="lpip"></span><span class="lpip"></span>
+    <!-- SCREEN 2: ROUND 2 12-LEVEL MICRO SHADE HUNTER -->
+    <section id="screenR2" class="screen screen-play" aria-live="polite">
+      <div class="hud-row">
+        <div class="hud-left">
+          <span id="r2Lv" class="hud-lv">LV. 1</span>
+          <span id="r2Tier" class="tier-tag t-easy">EASY</span>
         </div>
-        <span class="hud-mono" id="r2Hud">LV 1/6 · ΔE 15.0</span>
+        <span id="r2De" class="hud-mono">ΔE 16.0</span>
       </div>
-
-      <h2 class="round-title" data-i18n="r2Title">Micro Shade Hunter</h2>
-      <p class="round-desc" data-i18n="r2Desc">Tap the 1 tile with a slightly different color. Gets tighter every level.</p>
+      <div class="timer-track" aria-hidden="true"><div id="r2TimerFill" class="timer-fill"></div></div>
 
       <div id="colorGrid" class="color-grid grid-3" role="grid"></div>
-      <div id="colorStatus" class="status-line"></div>
+      <div id="colorStatus" class="play-status"></div>
     </section>
 
-    <!-- SCREEN 3: ROUND 3 FLASH MEMORY MATRIX -->
-    <section id="screenR3" class="card screen" aria-live="polite">
-      <div class="round-head">
-        <span class="round-pill pill-cyan" id="r3Tag">ROUND 3 / 3</span>
-        <div class="trial-dots" id="r3Dots" aria-label="Memory stage progress">
-          <span class="tdot"></span><span class="tdot"></span><span class="tdot"></span>
+    <!-- SCREEN 3: ROUND 3 10-LEVEL EXPANDING MEMORY MATRIX -->
+    <section id="screenR3" class="screen screen-play" aria-live="polite">
+      <div class="hud-row">
+        <div class="hud-left">
+          <span id="r3Lv" class="hud-lv">LV. 1</span>
+          <span id="r3Tier" class="tier-tag t-easy">EASY</span>
         </div>
-        <span class="hud-mono" id="r3Hud">4 tiles · 1/3</span>
+        <span id="r3Count" class="hud-mono">3 tiles</span>
       </div>
 
-      <h2 class="round-title" data-i18n="r3Title">Flash Memory Matrix</h2>
-      <p class="round-desc" data-i18n="r3Desc">Memorize the lit tiles (0.85s), survive the static flash, then tap them back.</p>
-
-      <div class="mem-stage-wrap">
-        <div id="memGrid" class="mem-grid" role="grid"></div>
+      <div class="mem-wrap">
+        <div id="memGrid" class="mem-grid mg-3" role="grid"></div>
         <div id="memMask" class="mem-mask hidden" aria-hidden="true">
           <canvas id="noiseCanvas" width="240" height="240"></canvas>
-          <span class="mask-tag" data-i18n="r3Mask">STATIC FLASH...</span>
         </div>
       </div>
-      <div id="memStatus" class="status-line"></div>
+      <div id="memStatus" class="play-status"></div>
     </section>
 
-    <!-- SCREEN 4: VIRAL RESULT CARD -->
-    <section id="screenResult" class="card screen result-card-shell" aria-live="polite">
-      <div id="duelBanner" class="duel-banner hidden"></div>
+    <!-- SCREEN 4: CLEAN EDITORIAL RESULT -->
+    <section id="screenResult" class="screen screen-result" aria-live="polite">
+      <div id="duelBanner" class="duel-pill hidden"></div>
 
-      <div class="res-top-meta">
-        <span class="res-eyebrow" data-i18n="resLabel">BRAIN SPEED &amp; MEMORY AGE</span>
-        <span id="resTierChip" class="tier-chip">TIER S+</span>
+      <div class="res-head">
+        <span class="res-label" data-i18n="resLabel">BRAIN SPEED AGE</span>
+        <span id="resTierChip" class="tier-tag t-god">S+</span>
       </div>
 
-      <div class="res-hero-wrap">
-        <div id="resEmblem" class="res-emblem" aria-hidden="true"></div>
-        <div class="res-hero">
-          <span id="resAge" class="res-age">21</span>
-          <span id="resAgeUnit" class="res-unit">yrs</span>
-        </div>
+      <div class="res-age-row">
+        <span id="resAge" class="res-age">21</span>
+        <span id="resAgeUnit" class="res-unit">yrs</span>
       </div>
 
-      <div class="res-badges">
-        <span id="resTopBadge" class="badge-emerald">TOP 6%</span>
-        <span id="resArchBadge" class="badge-cyan">Apex Sensor</span>
+      <div class="res-sub-pills">
+        <span id="resTopBadge" class="sub-chip chip-mint">TOP 6%</span>
+        <span id="resArchBadge" class="sub-chip">Apex Sensor</span>
       </div>
-      <p id="resArchDesc" class="res-arch-desc"></p>
+      <p id="resArchDesc" class="res-desc"></p>
 
-      <div class="metrics-list">
-        <div class="metric-row">
-          <div class="metric-top">
-            <span class="metric-name" data-i18n="m1Name">Green Reflex</span>
-            <span class="metric-right"><span id="resRtVal" class="metric-val">194 ms</span><span id="resRtPct" class="metric-pct pct-emerald">TOP 9%</span></span>
+      <div class="res-stats">
+        <div class="stat-line">
+          <div class="stat-top">
+            <span class="stat-name" data-i18n="m1Name">Green Reflex</span>
+            <span class="stat-vals"><strong id="resRtVal">194 ms</strong><em id="resRtPct" class="c-mint">TOP 9%</em></span>
           </div>
-          <div class="bar-track"><div id="barRt" class="bar-fill fill-emerald"></div></div>
+          <div class="stat-bar"><i id="barRt" class="fill-mint"></i></div>
         </div>
-        <div class="metric-row">
-          <div class="metric-top">
-            <span class="metric-name" data-i18n="m2Name">Shade Acuity</span>
-            <span class="metric-right"><span id="resDeVal" class="metric-val">ΔE 3.3</span><span id="resDePct" class="metric-pct pct-violet">TOP 19%</span></span>
+        <div class="stat-line">
+          <div class="stat-top">
+            <span class="stat-name" data-i18n="m2Name">Color Vision</span>
+            <span class="stat-vals"><strong id="resDeVal">LV.7 · ΔE 3.1</strong><em id="resDePct" class="c-violet">TOP 15%</em></span>
           </div>
-          <div class="bar-track"><div id="barDe" class="bar-fill fill-violet"></div></div>
+          <div class="stat-bar"><i id="barDe" class="fill-violet"></i></div>
         </div>
-        <div class="metric-row">
-          <div class="metric-top">
-            <span class="metric-name" data-i18n="m3Name">Flash Memory</span>
-            <span class="metric-right"><span id="resMemVal" class="metric-val">6 tiles</span><span id="resMemPct" class="metric-pct pct-cyan">TOP 15%</span></span>
+        <div class="stat-line">
+          <div class="stat-top">
+            <span class="stat-name" data-i18n="m3Name">Flash Memory</span>
+            <span class="stat-vals"><strong id="resMemVal">LV.5 · 7 tiles</strong><em id="resMemPct" class="c-cyan">TOP 14%</em></span>
           </div>
-          <div class="bar-track"><div id="barMem" class="bar-fill fill-cyan"></div></div>
+          <div class="stat-bar"><i id="barMem" class="fill-cyan"></i></div>
         </div>
       </div>
 
-      <div class="share-actions">
-        <button id="copyShareBtn" class="btn-arcade" type="button">
-          <span class="btn-label" data-i18n="btnCopyShare">Copy Score + Challenge Friend</span>
-        </button>
-        <div class="share-row-2">
-          <button id="downloadPngBtn" class="btn-secondary" type="button" data-i18n="btnDownloadPng">Save Card (PNG)</button>
-          <button id="retryBtn" class="btn-ghost" type="button" data-i18n="btnRetry">Play Again</button>
+      <div class="res-actions">
+        <button id="copyShareBtn" class="btn-primary" type="button" data-i18n="btnCopyShare">Share Score &amp; Challenge</button>
+        <div class="res-actions-sub">
+          <button id="downloadPngBtn" class="btn-subtle" type="button" data-i18n="btnDownloadPng">Save Card</button>
+          <button id="retryBtn" class="btn-subtle" type="button" data-i18n="btnRetry">Play Again</button>
         </div>
       </div>
       <div id="toastMsg" class="toast hidden" role="status"></div>
@@ -240,7 +196,7 @@
       <p id="hwNote" class="hw-note"></p>
 
       <details class="method-drawer">
-        <summary data-i18n="methodTitle">Science &amp; Paper Citations</summary>
+        <summary data-i18n="methodTitle">Methodology &amp; Citations</summary>
         <p id="methodBody" class="method-body"></p>
       </details>
     </section>
@@ -248,8 +204,8 @@
 
   <footer class="footer">
     <a href="https://x.com/shbg1004_" target="_blank" rel="noopener noreferrer" data-i18n="footerCredit">Built by BoGeun Kim · @shbg1004_</a>
-    <span class="sep">·</span>
-    <a href="https://github.com/wonderpick/neuro20" target="_blank" rel="noopener noreferrer">MIT Open Source</a>
+    <span>·</span>
+    <a href="https://github.com/wonderpick/neuro20" target="_blank" rel="noopener noreferrer">MIT</a>
   </footer>
 
   <script type="module" src="./src/app.js"></script>

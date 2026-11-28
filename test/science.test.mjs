@@ -8,6 +8,7 @@ import {
     evaluatePerformance,
     generateCalibratedColorPair,
     labToRgb,
+    MEMORY_LEVELS,
     rgbToLab,
 } from '../src/science.js';
 import { detectBrowserLang, I18N, SUPPORTED_LANGS } from '../src/i18n.js';
@@ -87,9 +88,12 @@ test('N20-06 (L3 Ratchet): Preserves memorySpan=0, marks bestDeltaE=null unresol
     assert.equal(failedAll.colorUnresolved, true);
     assert.equal(failedAll.metrics.bestDeltaE, 20.0);
 
-    // Coherent standardized composite percentile: scoring Top 9%, Top 19%, Top 15% across 3 axes must beat Top 13% overall!
-    const strong = evaluatePerformance({ reactionMs: 194, bestDeltaE: 3.3, memorySpan: 6, refreshHz: 120 });
-    assert.ok(strong.topPercent <= 8, `Expected coherent standardized composite Top <= 8%, got Top ${strong.topPercent}%`);
+    // Coherent standardized composite percentile: strong player across all 3 axes (194ms, ΔE 2.5, 8 tiles) must be Top <= 6%
+    const strong = evaluatePerformance({ reactionMs: 194, bestDeltaE: 2.5, memorySpan: 8, refreshHz: 120 });
+    assert.ok(strong.topPercent <= 6, `Expected coherent standardized composite Top <= 6%, got Top ${strong.topPercent}%`);
+    // Composite must be tighter than the median sub-domain rank
+    const subTops = [100 - strong.scores.reaction, 100 - strong.scores.color, 100 - strong.scores.memory].sort((a, b) => a - b);
+    assert.ok(strong.topPercent <= subTops[1], `Composite Top ${strong.topPercent}% should beat median sub-domain Top ${subTops[1]}%`);
 
     // Strict axis alternation across levels 1..6
     const axes = COLOR_LEVELS.map((_, i) => generateCalibratedColorPair(i, () => 0.3).axis);
@@ -123,4 +127,31 @@ test('N20-07 (L3 v2.0 Ratchet): app.js & share-card.js match science.js exact pr
     assert.equal(pair.gridSize, 3);
     assert.match(pair.baseCss, /^rgb\(\d+,\s*\d+,\s*\d+\)$/);
     assert.match(pair.oddCss, /^rgb\(\d+,\s*\d+,\s*\d+\)$/);
+});
+
+
+test('N20-08 (v3.0 Progression): 12 escalating color levels (3x3->8x8, ΔE 16->1.0) and 10 expanding memory levels (3x3->6x6, 3->12 tiles)', () => {
+    assert.equal(COLOR_LEVELS.length, 12);
+    assert.equal(COLOR_LEVELS[0].gridSize, 3);
+    assert.equal(COLOR_LEVELS[11].gridSize, 8);
+    assert.equal(COLOR_LEVELS[11].targetDeltaE, 1.0);
+    for (let i = 1; i < COLOR_LEVELS.length; i++) {
+        assert.ok(COLOR_LEVELS[i].targetDeltaE < COLOR_LEVELS[i - 1].targetDeltaE, `Color ΔE must strictly decrease at LV.${i + 1}`);
+        assert.ok(COLOR_LEVELS[i].gridSize >= COLOR_LEVELS[i - 1].gridSize, `Color gridSize must be monotonic at LV.${i + 1}`);
+    }
+
+    assert.equal(MEMORY_LEVELS.length, 10);
+    assert.equal(MEMORY_LEVELS[0].span, 3);
+    assert.equal(MEMORY_LEVELS[9].span, 12);
+    assert.equal(MEMORY_LEVELS[9].gridSize, 6);
+    for (let i = 1; i < MEMORY_LEVELS.length; i++) {
+        assert.ok(MEMORY_LEVELS[i].span > MEMORY_LEVELS[i - 1].span, `Memory span must increase at LV.${i + 1}`);
+        assert.ok(MEMORY_LEVELS[i].gridSize >= MEMORY_LEVELS[i - 1].gridSize);
+    }
+
+    // Codec round-trips new max span (12) and ΔE 1.0 cleanly
+    const god = evaluatePerformance({ reactionMs: 175, bestDeltaE: 1.0, memorySpan: 12, refreshHz: 120 });
+    const tok = encodeChallenge(god);
+    const dec = decodeChallenge(tok);
+    assert.deepEqual(dec, { brainAge: god.brainAge, reactionMs: 175, bestDeltaE: 1.0, memorySpan: 12 });
 });

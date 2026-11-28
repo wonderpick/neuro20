@@ -159,12 +159,31 @@ const A_AXIS_ANCHORS = [
 ];
 
 export const COLOR_LEVELS = [
-    { level: 1, gridSize: 3, targetDeltaE: 15.0 },
-    { level: 2, gridSize: 3, targetDeltaE: 10.5 },
-    { level: 3, gridSize: 4, targetDeltaE: 7.2 },
-    { level: 4, gridSize: 4, targetDeltaE: 4.9 },
-    { level: 5, gridSize: 4, targetDeltaE: 3.3 },
-    { level: 6, gridSize: 4, targetDeltaE: 2.2 },
+    { level: 1, gridSize: 3, targetDeltaE: 16.0, tier: 'easy', timeSec: 10 },
+    { level: 2, gridSize: 3, targetDeltaE: 12.0, tier: 'easy', timeSec: 10 },
+    { level: 3, gridSize: 4, targetDeltaE: 9.0, tier: 'normal', timeSec: 9 },
+    { level: 4, gridSize: 4, targetDeltaE: 6.8, tier: 'normal', timeSec: 9 },
+    { level: 5, gridSize: 5, targetDeltaE: 5.2, tier: 'normal', timeSec: 9 },
+    { level: 6, gridSize: 5, targetDeltaE: 4.0, tier: 'hard', timeSec: 8 },
+    { level: 7, gridSize: 6, targetDeltaE: 3.1, tier: 'hard', timeSec: 8 },
+    { level: 8, gridSize: 6, targetDeltaE: 2.5, tier: 'hard', timeSec: 8 },
+    { level: 9, gridSize: 7, targetDeltaE: 2.0, tier: 'extreme', timeSec: 8 },
+    { level: 10, gridSize: 7, targetDeltaE: 1.6, tier: 'extreme', timeSec: 7 },
+    { level: 11, gridSize: 8, targetDeltaE: 1.3, tier: 'god', timeSec: 7 },
+    { level: 12, gridSize: 8, targetDeltaE: 1.0, tier: 'god', timeSec: 7 },
+];
+
+export const MEMORY_LEVELS = [
+    { level: 1, gridSize: 3, span: 3, showMs: 850, tier: 'easy' },
+    { level: 2, gridSize: 4, span: 4, showMs: 850, tier: 'easy' },
+    { level: 3, gridSize: 4, span: 5, showMs: 820, tier: 'normal' },
+    { level: 4, gridSize: 4, span: 6, showMs: 800, tier: 'normal' },
+    { level: 5, gridSize: 5, span: 7, showMs: 780, tier: 'hard' },
+    { level: 6, gridSize: 5, span: 8, showMs: 760, tier: 'hard' },
+    { level: 7, gridSize: 5, span: 9, showMs: 740, tier: 'extreme' },
+    { level: 8, gridSize: 6, span: 10, showMs: 720, tier: 'extreme' },
+    { level: 9, gridSize: 6, span: 11, showMs: 700, tier: 'god' },
+    { level: 10, gridSize: 6, span: 12, showMs: 680, tier: 'god' },
 ];
 
 /**
@@ -180,13 +199,13 @@ export function generateCalibratedColorPair(levelIndex, rng = Math.random) {
     const baseRgb = labToRgb(anchor.L, anchor.a, anchor.b);
     const baseLab = rgbToLab(baseRgb.r, baseRgb.g, baseRgb.b);
 
-    let lo = 0.5;
+    let lo = 0.25;
     let hi = 45;
     let bestRgb = baseRgb;
     let bestDe = 0;
     let bestErr = Infinity;
 
-    for (let iter = 0; iter < 18; iter++) {
+    for (let iter = 0; iter < 20; iter++) {
         const mid = (lo + hi) / 2;
         const candLab = {
             L: anchor.L,
@@ -197,7 +216,7 @@ export function generateCalibratedColorPair(levelIndex, rng = Math.random) {
         const actualLab = rgbToLab(candRgb.r, candRgb.g, candRgb.b);
         const actualDe = ciede2000(baseLab, actualLab);
         const err = Math.abs(actualDe - cfg.targetDeltaE);
-        if (err < bestErr && actualDe > 0.4) {
+        if (err < bestErr && actualDe > 0.3) {
             bestErr = err;
             bestDe = actualDe;
             bestRgb = candRgb;
@@ -210,6 +229,8 @@ export function generateCalibratedColorPair(levelIndex, rng = Math.random) {
     return {
         level: cfg.level,
         gridSize: cfg.gridSize,
+        tier: cfg.tier,
+        timeSec: cfg.timeSec,
         axis: anchor.axis === 'b' ? 'CIELAB Yellow–Blue (b*)' : 'CIELAB Red–Green (a*)',
         baseCss: toCss(baseRgb),
         oddCss: toCss(bestRgb),
@@ -245,10 +266,10 @@ export function evaluatePerformance({ reactionMs, bestDeltaE, memorySpan, refres
 
     const colorFailedLv1 = bestDeltaE === null || bestDeltaE === undefined;
     const rawDe = Number(bestDeltaE);
-    const safeDe = clamp(!colorFailedLv1 && Number.isFinite(rawDe) && rawDe > 0 ? rawDe : 20.0, 1.5, 20.0);
+    const safeDe = clamp(!colorFailedLv1 && Number.isFinite(rawDe) && rawDe > 0 ? rawDe : 20.0, 0.8, 20.0);
 
     const rawSpan = Number(memorySpan);
-    const safeSpan = clamp(Number.isFinite(rawSpan) ? Math.round(rawSpan) : 0, 0, 8);
+    const safeSpan = clamp(Number.isFinite(rawSpan) ? Math.round(rawSpan) : 0, 0, 12);
 
     const safeHz = clamp(Number.isFinite(Number(refreshHz)) && Number(refreshHz) > 0 ? Number(refreshHz) : 60, 45, 360);
     // Continuous expected half-frame wait compensation: 500 / refreshHz ms (e.g., 8.3ms @60Hz, 4.2ms @120Hz, 2.1ms @240Hz)
@@ -257,8 +278,8 @@ export function evaluatePerformance({ reactionMs, bestDeltaE, memorySpan, refres
 
     // Domain z-scores (positive = better than population median)
     const zRt = clamp((238 - calibratedRt) / 36, -2.5, 2.5);
-    const zColor = clamp((5.4 - safeDe) / 2.4, -2.2, 2.4);
-    const zMem = clamp((safeSpan - 4.8) / 1.15, -2.5, 2.3);
+    const zColor = clamp((4.8 - safeDe) / 2.2, -2.2, 2.4);
+    const zMem = clamp((safeSpan - 5.2) / 1.65, -2.5, 2.5);
 
     const rtScore = Math.round(clamp(normalCdf(zRt) * 100, 1, 99));
     const colorScore = Math.round(clamp(normalCdf(zColor) * 100, 1, 99));
@@ -314,20 +335,20 @@ export function evaluatePerformance({ reactionMs, bestDeltaE, memorySpan, refres
 export function encodeChallenge(result) {
     const a = clamp(Math.round(result.brainAge), 18, 72);
     const rt = clamp(Math.round(result.metrics.reactionMs), 100, 900);
-    const de = clamp(Number(result.metrics.bestDeltaE), 1.5, 20).toFixed(1);
-    const sp = clamp(Math.round(result.metrics.memorySpan), 0, 8);
+    const de = clamp(Number(result.metrics.bestDeltaE), 0.8, 20).toFixed(1);
+    const sp = clamp(Math.round(result.metrics.memorySpan), 0, 12);
     return `${a}-${rt}-${de}-${sp}`;
 }
 
 export function decodeChallenge(param) {
     if (typeof param !== 'string') return null;
-    const m = param.trim().match(/^(\d{2})-(\d{3})-(\d{1,2}(?:\.\d)?)-(\d)$/);
+    const m = param.trim().match(/^(\d{2})-(\d{3})-(\d{1,2}(?:\.\d)?)-(\d{1,2})$/);
     if (!m) return null;
     const brainAge = Number(m[1]);
     const reactionMs = Number(m[2]);
     const bestDeltaE = Number(m[3]);
     const memorySpan = Number(m[4]);
-    if (brainAge < 18 || brainAge > 72 || reactionMs < 100 || reactionMs > 900 || bestDeltaE < 1.5 || bestDeltaE > 20 || memorySpan > 8) {
+    if (brainAge < 18 || brainAge > 72 || reactionMs < 100 || reactionMs > 900 || bestDeltaE < 0.8 || bestDeltaE > 20 || memorySpan > 12) {
         return null;
     }
     return { brainAge, reactionMs, bestDeltaE, memorySpan };

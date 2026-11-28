@@ -135,7 +135,7 @@ export function renderResultCardDataUrl(result, lang = 'en') {
     ctx.fillText(arch.desc, 540, 616, 860);
 
     // 3 Metric Breakdown Cards
-    const deltaLabel = result.colorUnresolved ? '>15.0' : `${result.metrics.bestDeltaE}`;
+    const deltaLabel = result.colorUnresolved ? '>16.0' : `${result.metrics.bestDeltaE}`;
     const rows = [
         { label: t.m1Name, val: `${result.metrics.reactionMs} ${t.m1Unit}`, pct: result.scores.reaction, c1: '#00A86B', c2: '#00E599', txt: '#6EE7B7' },
         { label: t.m2Name, val: `ΔE ${deltaLabel}`, pct: result.scores.color, c1: '#7C3AED', c2: '#C084FC', txt: '#D8B4FE' },
