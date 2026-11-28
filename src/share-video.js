@@ -90,7 +90,7 @@ function easeOutBack(x) {
 }
 
 export function drawReelFrame(ctx, elapsedMs, opts) {
-    const { result, lang, colorLv, memLv, particles, liveRankLine = '' } = opts;
+    const { result, lang, r1Lv = 0, colorLv, memLv, particles, liveRankLine = '' } = opts;
     const t = I18N[lang] || I18N.en;
     const arch = t.archetypes[result.archetypeKey] || t.archetypes.balanced_tactician;
     const tier = getTierMeta(result.topPercent);
@@ -295,7 +295,7 @@ export function drawReelFrame(ctx, elapsedMs, opts) {
     ctx.fillText(liveRankLine || arch.desc, W / 2, 438, W - 96);
 
     // 3 BIG Edge-to-Edge Electric Ability Bars
-    const g1Lbl = pickConsumerGrade(t.reflexGrades, result.scores.reaction);
+    const g1Lbl = `${r1Lv > 0 ? `LV.${r1Lv} · ` : ''}${pickConsumerGrade(t.reflexGrades, result.scores.reaction)}`;
     const g2Lbl = `${colorLv > 0 ? `LV.${colorLv} · ` : ''}${pickConsumerGrade(t.colorGrades, result.scores.color)}`;
     const g3Lbl = `${memLv > 0 ? `LV.${memLv} · ` : ''}${pickConsumerGrade(t.memGrades, result.scores.memory)}`;
     const rows = [
@@ -402,7 +402,7 @@ export function drawReelFrame(ctx, elapsedMs, opts) {
     ctx.restore();
 }
 
-export function recordShareVideo({ canvasEl, mirrorCanvasEl = null, result, lang, duelUrl, colorLv = 0, memLv = 0, liveRankLine = '', onProgress = null }) {
+export function recordShareVideo({ canvasEl, mirrorCanvasEl = null, result, lang, duelUrl, r1Lv = 0, colorLv = 0, memLv = 0, liveRankLine = '', onProgress = null }) {
     canvasEl.width = REEL_W;
     canvasEl.height = REEL_H;
     const ctx = canvasEl.getContext('2d');
@@ -415,7 +415,7 @@ export function recordShareVideo({ canvasEl, mirrorCanvasEl = null, result, lang
     const tier = getTierMeta(result.topPercent);
     const particles = createExplosiveParticles(tier.accent, tier.glow);
     const qrCanvas = createCachedQrCanvas(duelUrl);
-    const opts = { result, lang, duelUrl, colorLv, memLv, liveRankLine, particles, qrCanvas };
+    const opts = { result, lang, duelUrl, r1Lv, colorLv, memLv, liveRankLine, particles, qrCanvas };
 
     const mimes = getSupportedVideoMimes();
     let cancelled = false;

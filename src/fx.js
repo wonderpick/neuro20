@@ -159,6 +159,33 @@ export function fireConfetti(burstCount = 60) {
     runFxLoop();
 }
 
+export function startStaticNoiseLoop(state) {
+    const canvas = document.getElementById('noiseCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = canvas.width;
+    const h = canvas.height;
+    const cell = 12;
+
+    const renderFrame = () => {
+        for (let y = 0; y < h; y += cell) {
+            for (let x = 0; x < w; x += cell) {
+                const v = Math.random();
+                ctx.fillStyle = v > 0.62 ? '#F4F4F5' : (v > 0.30 ? '#52525B' : '#0A0A0D');
+                ctx.fillRect(x, y, cell, cell);
+            }
+        }
+    };
+    const draw = () => {
+        if (state.r3Phase !== 'mask') { state.noiseRaf = null; return; }
+        renderFrame();
+        state.noiseRaf = requestAnimationFrame(draw);
+    };
+    renderFrame();
+    state.noiseRaf = requestAnimationFrame(draw);
+}
+
 /* ================= LIVING PRE-ROUND ANIMATED MINI DEMOS ================= */
 let introDemoTimer = null;
 
@@ -169,42 +196,98 @@ export function stopIntroDemo() {
     }
 }
 
-export function startIntroDemo(roundNum, containerEl, targetColor = TARGET_COLORS[0]) {
+export function startIntroDemo(roundNum, containerEl, targetColor = TARGET_COLORS[0], labels = {}) {
     stopIntroDemo();
     if (!containerEl) return;
 
     if (roundNum === 1) {
-        // Live mini reflex demo: flashes decoy colors then pulses TARGET with ring!
+        // Visual passing-color explainer: colors stream past -> TARGET flashes with shrinking bar + TAP burst BEFORE it passes!
         const decoys = TARGET_COLORS.filter((c) => c.key !== targetColor.key);
-        containerEl.innerHTML = `<div class="demo-r1"><span class="demo-r1-ring"></span><span class="demo-r1-dot"></span></div>`;
-        const dot = containerEl.querySelector('.demo-r1-dot');
+        const goWord = labels.goWord || 'TAP!';
+        const targetLabel = labels.targetName || targetColor.key.toUpperCase();
+        containerEl.innerHTML = [
+            `<div class="demo-r1-stage">`,
+            `  <div class="demo-top-row">`,
+            `    <span class="demo-target-chip"><i style="background:${targetColor.hex};box-shadow:0 0 8px ${targetColor.hex}"></i>${targetLabel}</span>`,
+            `    <span class="demo-lv-badge">LV.1 → 10 ⚡</span>`,
+            `  </div>`,
+            `  <div class="demo-stream-row">`,
+            `    <span class="demo-card demo-card-side" data-slot="0"></span>`,
+            `    <span class="demo-card demo-card-main" data-slot="1">`,
+            `      <i class="demo-r1-ring"></i>`,
+            `      <b class="demo-card-txt"></b>`,
+            `    </span>`,
+            `    <span class="demo-card demo-card-side" data-slot="2"></span>`,
+            `  </div>`,
+            `  <div class="demo-bar-track"><i class="demo-bar-fill"></i></div>`,
+            `</div>`,
+        ].join('');
+
+        const s0 = containerEl.querySelector('[data-slot="0"]');
+        const s1 = containerEl.querySelector('[data-slot="1"]');
+        const s2 = containerEl.querySelector('[data-slot="2"]');
         const ring = containerEl.querySelector('.demo-r1-ring');
-        let step = 0;
+        const txt = containerEl.querySelector('.demo-card-txt');
+        const bar = containerEl.querySelector('.demo-bar-fill');
+
+        // Sequence of passing colors: decoy, decoy, decoy, TARGET (hit before passing!), decoy...
+        const seq = [decoys[0], decoys[1], decoys[2], targetColor, decoys[3], decoys[4]];
+        let idx = 0;
         const apply = () => {
-            const isTarget = step % 4 === 3;
-            const col = isTarget ? targetColor : decoys[step % decoys.length];
-            dot.style.background = col.hex;
-            dot.style.boxShadow = isTarget ? `0 0 28px ${col.hex}BB` : `0 0 12px ${col.hex}44`;
-            dot.style.transform = isTarget ? 'scale(1.12)' : 'scale(0.94)';
-            ring.style.borderColor = col.hex;
-            ring.classList.toggle('pulse', isTarget);
-            step++;
+            const prev = seq[(idx + seq.length - 1) % seq.length];
+            const cur = seq[idx % seq.length];
+            const next = seq[(idx + 1) % seq.length];
+            const isTarget = cur.key === targetColor.key;
+
+            s0.style.background = prev.hex;
+            s1.style.background = cur.hex;
+            s1.style.boxShadow = isTarget ? `0 0 26px ${cur.hex}CC` : `0 4px 12px rgba(0,0,0,0.35)`;
+            s1.classList.toggle('is-target', isTarget);
+            s2.style.background = next.hex;
+
+            txt.textContent = isTarget ? goWord : '✕';
+            txt.style.color = isTarget ? (targetColor.darkText ? '#05130D' : '#FFFFFF') : 'rgba(255,255,255,0.55)';
+            ring.style.borderColor = isTarget ? '#FFFFFF' : 'transparent';
+            ring.classList.remove('pulse');
+            void ring.offsetWidth;
+            if (isTarget) ring.classList.add('pulse');
+
+            bar.classList.remove('drain');
+            void bar.offsetWidth;
+            if (isTarget) {
+                bar.style.background = targetColor.hex;
+                bar.classList.add('drain');
+            } else {
+                bar.style.background = 'rgba(255,255,255,0.16)';
+                bar.style.width = '100%';
+            }
+            idx++;
         };
         apply();
-        introDemoTimer = setInterval(apply, 680);
+        introDemoTimer = setInterval(apply, 720);
         return;
     }
 
     if (roundNum === 2) {
-        // Live mini Odd-Shade demo: shifts color families & hops odd tile with highlight ring!
+        // Visual Odd-Shade explainer: 3x3 grid + shrinking timer bar + glowing ring locking onto the 1 odd shade!
         const palettes = [
-            { base: '#4F63D8', odd: '#8DA4FF' },
-            { base: '#0E9F72', odd: '#34E8AA' },
-            { base: '#C84B7A', odd: '#FF7EB3' },
-            { base: '#C97B22', odd: '#FFB74D' },
+            { base: '#4F63D8', odd: '#96AEFF' },
+            { base: '#0E9F72', odd: '#48F2B8' },
+            { base: '#C84B7A', odd: '#FF8AC0' },
+            { base: '#C97B22', odd: '#FFC162' },
         ];
-        containerEl.innerHTML = `<div class="demo-grid">${'<i class="demo-c"></i>'.repeat(9)}</div>`;
+        containerEl.innerHTML = [
+            `<div class="demo-r2-stage">`,
+            `  <div class="demo-top-row">`,
+            `    <span class="demo-mini-pill">1 / 9</span>`,
+            `    <span class="demo-lv-badge">LV.1 → 12 👁️</span>`,
+            `  </div>`,
+            `  <div class="demo-grid">${'<i class="demo-c"></i>'.repeat(9)}</div>`,
+            `  <div class="demo-bar-track"><i class="demo-bar-fill demo-bar-r2"></i></div>`,
+            `</div>`,
+        ].join('');
         const tiles = Array.from(containerEl.querySelectorAll('.demo-c'));
+        const bar = containerEl.querySelector('.demo-bar-r2');
         let step = 0;
         const apply = () => {
             const pal = palettes[step % palettes.length];
@@ -214,26 +297,40 @@ export function startIntroDemo(roundNum, containerEl, targetColor = TARGET_COLOR
                 tile.style.background = isOdd ? pal.odd : pal.base;
                 tile.classList.toggle('demo-odd-ping', isOdd);
             });
+            bar.classList.remove('drain-slow');
+            void bar.offsetWidth;
+            bar.classList.add('drain-slow');
             step++;
         };
         apply();
-        introDemoTimer = setInterval(apply, 1050);
+        introDemoTimer = setInterval(apply, 1080);
         return;
     }
 
-    // Round 3: Live mini Memory demo (light 3 tiles -> hide -> snap emerald recall!)
-    containerEl.innerHTML = `<div class="demo-grid demo-mem">${'<i class="demo-m"></i>'.repeat(9)}</div>`;
+    // Round 3: Visual 3-Step Memory explainer (👀 Watch cyan -> ▦ Hide mask -> 👆 Tap emerald recall!)
+    containerEl.innerHTML = [
+        `<div class="demo-r3-stage">`,
+        `  <div class="demo-steps-pill">`,
+        `    <span data-p="0">👀</span><i>→</i><span data-p="1">▦</span><i>→</i><span data-p="2">👆</span>`,
+        `  </div>`,
+        `  <div class="demo-grid demo-mem">${'<i class="demo-m"></i>'.repeat(9)}</div>`,
+        `</div>`,
+    ].join('');
     const cells = Array.from(containerEl.querySelectorAll('.demo-m'));
+    const pills = [0, 1, 2].map((p) => containerEl.querySelector(`[data-p="${p}"]`));
     const patterns = [[0, 4, 8], [1, 3, 7], [2, 4, 6]];
     let patIdx = 0;
-    let phase = 0; // 0: lit cyan, 1: hidden, 2: recall 1, 3: recall 2, 4: recall 3
+    let phase = 0; // 0: lit cyan, 1: hidden mask, 2..4: recall 1..3
     const apply = () => {
         const pat = patterns[patIdx % patterns.length];
         cells.forEach((c) => { c.className = 'demo-m'; });
+        const activeStep = phase === 0 ? 0 : (phase === 1 ? 1 : 2);
+        pills.forEach((el, idx) => el && el.classList.toggle('on', idx === activeStep));
+
         if (phase === 0) {
             pat.forEach((idx) => cells[idx].classList.add('lit'));
         } else if (phase === 1) {
-            // brief hidden memory hold
+            cells.forEach((c) => c.classList.add('masked'));
         } else if (phase >= 2 && phase <= 4) {
             const count = phase - 1;
             for (let k = 0; k < count; k++) cells[pat[k]].classList.add('ok');
@@ -245,5 +342,5 @@ export function startIntroDemo(roundNum, containerEl, targetColor = TARGET_COLOR
         }
     };
     apply();
-    introDemoTimer = setInterval(apply, 620);
+    introDemoTimer = setInterval(apply, 660);
 }

@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import {
     ciede2000,
     COLOR_LEVELS,
+    computeReflexReactionMs,
     decodeChallenge,
     encodeChallenge,
     evaluatePerformance,
     generateCalibratedColorPair,
     labToRgb,
     MEMORY_LEVELS,
+    REFLEX_LEVELS,
     rgbToLab,
 } from '../src/science.js';
 import { detectBrowserLang, I18N, SUPPORTED_LANGS } from '../src/i18n.js';
@@ -280,5 +282,34 @@ test('N20-11 (v6.1 Strict System-vs-User Hygiene + 1-Shot Reveal + Zero-Download
             assert.ok(stub.includes(`vid-${lang}.mp4`), `${ageHtml} must include og:video vid-${lang}.mp4`);
             assert.ok(stub.includes(`?lang=${lang}`), `${ageHtml} must redirect with ?lang=${lang}`);
         }
+    }
+});
+
+test('N20-12 (v6.3 Passing-Color 10-Level Round 1 + Visual Intros): Monotonic speeding window, fair touch-time scoring, and visual intro contracts', () => {
+    assert.equal(REFLEX_LEVELS.length, 10);
+    assert.equal(REFLEX_LEVELS[0].level, 1);
+    assert.equal(REFLEX_LEVELS[9].level, 10);
+    for (let i = 1; i < REFLEX_LEVELS.length; i++) {
+        assert.ok(REFLEX_LEVELS[i].windowMs < REFLEX_LEVELS[i - 1].windowMs, `LV.${i + 1} catch window must shrink strictly`);
+        assert.ok(REFLEX_LEVELS[i].decoyMax < REFLEX_LEVELS[i - 1].decoyMax, `LV.${i + 1} decoy flash speed must increase strictly`);
+    }
+
+    // Touch-time scoring: 0 catches -> safe floor (820ms); 1-2 lucky catches can't cheese Top 1%; 3+ catches -> pure real median touch time!
+    assert.equal(computeReflexReactionMs([], 0, 920), 820);
+    assert.ok(computeReflexReactionMs([250], 1, 820) >= 500, '1 lucky LV.1 tap + LV.2 miss must not cheese elite RT');
+    assert.ok(computeReflexReactionMs([250, 270], 2, 730) >= 480, '2 early taps + LV.3 miss must not cheese elite RT');
+    assert.equal(computeReflexReactionMs([290, 260, 310, 280], 4, 580), 285);
+
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const root = path.join(dir, '..');
+    const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const appSrc = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+    const fxSrc = fs.readFileSync(path.join(root, 'src', 'fx.js'), 'utf8');
+    assert.ok(htmlSrc.includes('id="r1Lv"') && htmlSrc.includes('id="r1TimerFill"') && htmlSrc.includes('id="introSub"'), 'Round 1 HUD and visual intro subtitle must exist');
+    assert.ok(appSrc.includes('startReflexWindowCountdown') && appSrc.includes("handleR1Fail('missed'"), 'Round 1 must pass target color on window timeout');
+    assert.ok(fxSrc.includes('demo-r1-stage') && fxSrc.includes('demo-r2-stage') && fxSrc.includes('demo-r3-stage'), 'All 3 rounds must render rich animated visual explainers');
+    for (const lang of SUPPORTED_LANGS) {
+        assert.ok(I18N[lang].intro1Sub && I18N[lang].intro2Sub && I18N[lang].intro3Sub, `Missing intro subtitles in ${lang}`);
+        assert.ok(I18N[lang].r1Missed && I18N[lang].r1AllClear, `Missing Round 1 pass/clear strings in ${lang}`);
     }
 });

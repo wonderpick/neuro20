@@ -158,6 +158,33 @@ const A_AXIS_ANCHORS = [
     { name: 'a_violet', L: 52, a: 28, b: -24, axis: 'a', dir: -1 },
 ];
 
+export const REFLEX_LEVELS = [
+    { level: 1, tier: 'easy', decoyMin: 560, decoyMax: 740, windowMs: 920 },
+    { level: 2, tier: 'easy', decoyMin: 505, decoyMax: 675, windowMs: 820 },
+    { level: 3, tier: 'normal', decoyMin: 455, decoyMax: 615, windowMs: 730 },
+    { level: 4, tier: 'normal', decoyMin: 410, decoyMax: 555, windowMs: 650 },
+    { level: 5, tier: 'normal', decoyMin: 370, decoyMax: 500, windowMs: 580 },
+    { level: 6, tier: 'hard', decoyMin: 335, decoyMax: 450, windowMs: 515 },
+    { level: 7, tier: 'hard', decoyMin: 300, decoyMax: 405, windowMs: 455 },
+    { level: 8, tier: 'extreme', decoyMin: 270, decoyMax: 365, windowMs: 405 },
+    { level: 9, tier: 'extreme', decoyMin: 245, decoyMax: 330, windowMs: 360 },
+    { level: 10, tier: 'god', decoyMin: 225, decoyMax: 300, windowMs: 320 },
+];
+
+/**
+ * Compute representative reaction time (ms) from caught levels in Round 1.
+ * Keeps real median touch reaction time for normal runs (>= 3 catches) while
+ * preventing 0-catch NaN or 1-2 lucky early catches from cheesing Top 1%.
+ */
+export function computeReflexReactionMs(trials, clearedLevel = trials.length, failWindowMs = 700) {
+    const valid = Array.isArray(trials) ? trials.filter((n) => Number.isFinite(n) && n >= 100) : [];
+    if (valid.length === 0) return 820;
+    if (clearedLevel >= 3) return Math.round(median(valid));
+    const penalty = Math.max(540, Math.round(failWindowMs || 700));
+    const padded = clearedLevel === 1 ? [valid[0], penalty] : [...valid, penalty, penalty];
+    return Math.round(median(padded));
+}
+
 export const COLOR_LEVELS = [
     { level: 1, gridSize: 3, targetDeltaE: 16.0, tier: 'easy', timeSec: 10 },
     { level: 2, gridSize: 3, targetDeltaE: 12.0, tier: 'easy', timeSec: 10 },

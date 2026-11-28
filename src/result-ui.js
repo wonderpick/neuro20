@@ -6,7 +6,7 @@
  * - Exact 5-button dock: X · Threads · LINE/WhatsApp · Kakao/Share (SDK + mobile auto-MP4 OS share) · Copy Link.
  * - Private 1:1 Friend Victory Reply stays strictly inside #vsBattleCard (NEVER leaks into public SNS!).
  */
-import { encodeChallenge, evaluatePerformance, median } from './science.js';
+import { computeReflexReactionMs, encodeChallenge, evaluatePerformance } from './science.js';
 import { fmt } from './i18n.js';
 import { fireConfetti, playRevealFanfare } from './fx.js';
 import {
@@ -137,7 +137,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         const liveCanvas = $('liveReelCanvas');
         const effRes = { ...res, topPercent: getEffectiveTop(res) };
         const duelUrl = getDuelUrl(res);
-        const cacheKey = `${state.lang}:${effRes.brainAge}:${effRes.topPercent}:${state.r2ClearedLevel}:${state.r3ClearedLevel}`;
+        const cacheKey = `${state.lang}:${effRes.brainAge}:${effRes.topPercent}:${state.r1ClearedLevel}:${state.r2ClearedLevel}:${state.r3ClearedLevel}`;
 
         const job = recordShareVideo({
             canvasEl: recCanvas,
@@ -145,6 +145,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
             result: effRes,
             lang: state.lang,
             duelUrl,
+            r1Lv: state.r1ClearedLevel,
             colorLv: state.r2ClearedLevel,
             memLv: state.r3ClearedLevel,
             liveRankLine: getLiveRankLine(),
@@ -202,7 +203,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         clearTimers({ keepFx: true });
         cancelBackgroundVideo();
 
-        const medRt = Math.round(median(state.r1Trials));
+        const medRt = computeReflexReactionMs(state.r1Trials, state.r1ClearedLevel, state.r1FailWindowMs);
         const result = evaluatePerformance({
             reactionMs: medRt,
             bestDeltaE: state.r2BestDeltaE,

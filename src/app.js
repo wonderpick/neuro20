@@ -6,8 +6,8 @@ import {
     COLOR_LEVELS,
     decodeChallenge,
     generateCalibratedColorPair,
-    median,
     MEMORY_LEVELS,
+    REFLEX_LEVELS,
 } from './science.js';
 import {
     detectBrowserLang,
@@ -24,20 +24,15 @@ import {
     playTone,
     setSoundEnabled,
     spawnSpark,
-    startIntroDemo,
+    startStaticNoiseLoop,
     stopIntroDemo,
     unlockAudio,
 } from './fx.js';
-import { detectDeviceType, fetchGlobalStats, preloadKakaoSdk } from './telemetry.js';
+import { detectDeviceType, fetchGlobalStats } from './telemetry.js';
 import { createResultController } from './result-ui.js';
+import { createUiShell, measureRefreshRate, showArenaPop, showScreen, updateStageBar } from './ui-shell.js';
 
-const R1_PROFILES = [
-    { tier: 'easy', minDecoys: 0, maxDecoys: 6, minMs: 440, maxMs: 740 },
-    { tier: 'easy', minDecoys: 0, maxDecoys: 6, minMs: 400, maxMs: 700 },
-    { tier: 'normal', minDecoys: 0, maxDecoys: 6, minMs: 360, maxMs: 640 },
-    { tier: 'hard', minDecoys: 0, maxDecoys: 6, minMs: 320, maxMs: 580 },
-    { tier: 'extreme', minDecoys: 0, maxDecoys: 6, minMs: 280, maxMs: 520 },
-];
+const R1_DECOY_RANGE = { minDecoys: 0, maxDecoys: 6 };
 
 const state = {
     lang: detectBrowserLang(),
@@ -50,10 +45,16 @@ const state = {
     pendingRound: 1,
     targetColor: TARGET_COLORS[0],
     lastTargetKey: null,
+    r1Level: 0,
+    r1ClearedLevel: 0,
+    r1FailWindowMs: 920,
     r1Trials: [],
     r1Phase: 'idle',
     r1Timer: null,
     r1Raf: null,
+    r1CountdownRaf: null,
+    r1DeadlineAt: 0,
+    r1WindowMs: 920,
     r1GoAt: 0,
     r1LastDecoyKey: null,
     r2Level: 0,
@@ -106,75 +107,11 @@ function pickRandomTargetColor() {
     return chosen;
 }
 
-function measureRefreshRate() {
-    const deltas = [];
-    let prev = 0;
-    const step = (now) => {
-        if (prev > 0) deltas.push(now - prev);
-        prev = now;
-        if (deltas.length < 22) requestAnimationFrame(step);
-        else {
-            const stable = deltas.slice(2).filter((d) => d > 2 && d < 50);
-            const med = median(stable);
-            if (med > 0) {
-                const hz = Math.round(1000 / med);
-                if (hz >= 45 && hz <= 360) state.refreshHz = hz;
-            }
-        }
-    };
-    requestAnimationFrame(step);
-}
-
-function updateStageBar(roundNum, pct) {
-    const bar = $('stageBar');
-    if (roundNum === 0) { bar.classList.add('hidden'); return; }
-    bar.classList.remove('hidden');
-    for (let i = 1; i <= 3; i++) {
-        const fill = $(`sb${i}`).querySelector('.sb-fill');
-        if (i < roundNum) fill.style.width = '100%';
-        else if (i === roundNum) fill.style.width = `${Math.max(4, Math.min(100, pct))}%`;
-        else fill.style.width = '0%';
-    }
-}
-
-function showScreen(id) {
-    if (id !== 'screenIntro') stopIntroDemo();
-    for (const el of document.querySelectorAll('.screen')) {
-        el.classList.toggle('active', el.id === id);
-    }
-    if (id === 'screenLanding' || id === 'screenResult') updateStageBar(0, 0);
-}
-
-function applyTierBadge(el, tierKey) {
-    const t = getT();
-    el.className = `tier-tag t-${tierKey}`;
-    el.textContent = (t.tiers && t.tiers[tierKey]) || tierKey.toUpperCase();
-}
-
-function showArenaPop(elId, text) {
-    const el = $(elId);
-    if (!el) return;
-    el.textContent = text;
-    el.classList.remove('hidden');
-    el.style.animation = 'none';
-    void el.offsetWidth;
-    el.style.animation = '';
-}
-
-function renderLiveCounter() {
-    const pill = $('liveCountPill');
-    if (!state.globalStats || !Number.isFinite(state.globalStats.totalRuns) || state.globalStats.totalRuns < 1) {
-        pill.classList.add('hidden');
-        return;
-    }
-    $('liveCountText').textContent = fmt(getT().liveCountPill, { n: state.globalStats.totalRuns.toLocaleString() });
-    pill.classList.remove('hidden');
-}
-
 function clearTimers({ keepFx = false } = {}) {
     stopIntroDemo();
     if (state.r1Timer) { clearTimeout(state.r1Timer); state.r1Timer = null; }
     if (state.r1Raf) { cancelAnimationFrame(state.r1Raf); state.r1Raf = null; }
+    if (state.r1CountdownRaf) { cancelAnimationFrame(state.r1CountdownRaf); state.r1CountdownRaf = null; }
     if (state.r2Timer) { clearTimeout(state.r2Timer); state.r2Timer = null; }
     if (state.r2CountdownRaf) { cancelAnimationFrame(state.r2CountdownRaf); state.r2CountdownRaf = null; }
     for (const id of state.r3Timers) clearTimeout(id);
@@ -185,98 +122,22 @@ function clearTimers({ keepFx = false } = {}) {
     if (!keepFx) clearFxCanvas();
 }
 
-const resultCtrl = createResultController({ state, getT, showScreen, clearTimers, renderLiveCounter });
+let resultCtrl = null;
+const ui = createUiShell({
+    state,
+    getT,
+    getTargetColorName,
+    updateR1TargetPin,
+    getResultCtrl: () => resultCtrl,
+});
+resultCtrl = createResultController({ state, getT, showScreen, clearTimers, renderLiveCounter: ui.renderLiveCounter });
 
-function renderLangBar() {
-    const bar = $('langBar');
-    bar.innerHTML = '';
-    for (const code of SUPPORTED_LANGS) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `lang-btn${state.lang === code ? ' active' : ''}`;
-        btn.textContent = code.toUpperCase();
-        btn.addEventListener('click', () => {
-            state.lang = code;
-            state.cachedVideoKey = '';
-            state.cachedVideoAsset = null;
-            resultCtrl.ensureFallbackPreloaded(code);
-            applyI18n();
-            if ($('screenIntro').classList.contains('active')) renderIntroContent(state.pendingRound);
-            else if ($('screenR1').classList.contains('active')) updateR1TargetPin();
-            else if (state.lastResult && $('screenResult').classList.contains('active')) {
-                resultCtrl.renderResult(state.lastResult, { animate: true });
-            }
-        });
-        bar.appendChild(btn);
-    }
-}
-
-function applyI18n() {
-    const t = getT();
-    document.documentElement.lang = state.lang;
-    for (const el of document.querySelectorAll('[data-i18n]')) {
-        const key = el.getAttribute('data-i18n');
-        if (t[key]) el.textContent = t[key];
-    }
-
-    const soundOn = isSoundEnabled();
-    $('soundIconOn').classList.toggle('hidden', !soundOn);
-    $('soundIconOff').classList.toggle('hidden', soundOn);
-    $('soundToggle').setAttribute('aria-label', soundOn ? t.soundOn : t.soundOff);
-    $('soundToggle').setAttribute('aria-pressed', String(soundOn));
-
-    // Match 4th button styling & icon cleanly to locale: Kakao yellow for KO, mint Share for EN/JA/ES/ZH
-    const isKo = state.lang === 'ko';
-    const kakaoBtn = $('snsKakaoBtn');
-    if (kakaoBtn) {
-        kakaoBtn.classList.toggle('sns-btn-kakao', isKo);
-        kakaoBtn.classList.toggle('sns-btn-accent', !isKo);
-        kakaoBtn.setAttribute('aria-label', t.snsKakao);
-        $('iconKakao').classList.toggle('hidden', !isKo);
-        $('iconShare').classList.toggle('hidden', isKo);
-    }
-    if (isKo) preloadKakaoSdk();
-
-    if (state.challenger) {
-        $('challengerPillText').textContent = fmt(t.challengerPill, { age: state.challenger.brainAge });
-        $('challengerPill').classList.remove('hidden');
-    } else {
-        $('challengerPill').classList.add('hidden');
-    }
-
-    renderLiveCounter();
-    renderLangBar();
-}
-
-/* ================= PER-ROUND BRIEFING (LIVE DEMOS) ================= */
-function renderIntroContent(roundNum) {
-    const t = getT();
-    $('introKicker').textContent = fmt(t.introKicker, { n: roundNum });
-    const goBtn = $('introGoBtn');
-    startIntroDemo(roundNum, $('introVisual'), state.targetColor);
-
-    if (roundNum === 1) {
-        const cName = getTargetColorName();
-        $('introTitle').textContent = fmt(t.intro1Title, { color: cName });
-        goBtn.style.background = state.targetColor.hex;
-        goBtn.style.color = state.targetColor.darkText ? '#05130D' : '#FFFFFF';
-    } else if (roundNum === 2) {
-        $('introTitle').textContent = t.intro2Title;
-        goBtn.style.background = '';
-        goBtn.style.color = '';
-    } else {
-        $('introTitle').textContent = t.intro3Title;
-        goBtn.style.background = '';
-        goBtn.style.color = '';
-    }
-    goBtn.textContent = t.roundStartBtn;
-}
-
+/* ================= PER-ROUND BRIEFING (VISUAL EXPLAINER DEMOS) ================= */
 function showRoundIntro(roundNum) {
     clearTimers({ keepFx: true });
     if (roundNum === 1) pickRandomTargetColor();
     state.pendingRound = roundNum;
-    renderIntroContent(roundNum);
+    ui.renderIntroContent(roundNum);
     updateStageBar(roundNum, 4);
     showScreen('screenIntro');
 }
@@ -288,7 +149,7 @@ function launchPendingRound() {
     else startRound3();
 }
 
-/* ================= ROUND 1: RANDOM 6-HUE TARGET REFLEX ================= */
+/* ================= ROUND 1: 10-LEVEL PASSING-COLOR REFLEX ================= */
 function updateR1TargetPin() {
     $('r1TargetDot').style.background = state.targetColor.hex;
     $('r1TargetDot').style.color = state.targetColor.hex;
@@ -296,16 +157,18 @@ function updateR1TargetPin() {
 }
 
 function updateR1Hud() {
-    const dots = $('r1Dots').querySelectorAll('span');
-    dots.forEach((d, i) => d.classList.toggle('done', i < state.r1Trials.length));
-    const prof = R1_PROFILES[Math.min(state.r1Trials.length, R1_PROFILES.length - 1)];
-    applyTierBadge($('r1Tier'), prof.tier);
+    const prof = REFLEX_LEVELS[Math.min(state.r1Level, REFLEX_LEVELS.length - 1)];
+    $('r1Lv').textContent = `LV. ${prof.level}`;
+    ui.applyTierBadge($('r1Tier'), prof.tier);
     updateR1TargetPin();
-    updateStageBar(1, (state.r1Trials.length / R1_PROFILES.length) * 100);
+    updateStageBar(1, (state.r1Level / REFLEX_LEVELS.length) * 100);
 }
 
 function startRound1() {
     clearTimers();
+    state.r1Level = 0;
+    state.r1ClearedLevel = 0;
+    state.r1FailWindowMs = REFLEX_LEVELS[0].windowMs;
     state.r1Trials = [];
     state.r1LastDecoyKey = null;
     showScreen('screenR1');
@@ -313,28 +176,58 @@ function startRound1() {
     scheduleNextReflexTrial();
 }
 
+function startReflexWindowCountdown(prof) {
+    if (state.r1CountdownRaf) { cancelAnimationFrame(state.r1CountdownRaf); state.r1CountdownRaf = null; }
+    state.r1WindowMs = prof.windowMs;
+    state.r1DeadlineAt = state.r1GoAt + prof.windowMs;
+    const fill = $('r1TimerFill');
+    fill.classList.remove('danger');
+    fill.style.width = '100%';
+
+    const tick = (now) => {
+        if (state.r1Phase !== 'go' || !$('screenR1').classList.contains('active')) { state.r1CountdownRaf = null; return; }
+        const rem = Math.max(0, state.r1DeadlineAt - now);
+        const ratio = rem / state.r1WindowMs;
+        fill.style.width = `${(ratio * 100).toFixed(1)}%`;
+        fill.classList.toggle('danger', ratio < 0.36);
+        if (rem <= 0) {
+            state.r1CountdownRaf = null;
+            handleR1Fail('missed', prof);
+            return;
+        }
+        state.r1CountdownRaf = requestAnimationFrame(tick);
+    };
+    state.r1CountdownRaf = requestAnimationFrame(tick);
+}
+
 function scheduleNextReflexTrial() {
     clearTimers({ keepFx: true });
     if (!$('screenR1').classList.contains('active')) return;
     const t = getT();
-    const prof = R1_PROFILES[Math.min(state.r1Trials.length, R1_PROFILES.length - 1)];
-    state.r1Phase = 'wait';
+    const prof = REFLEX_LEVELS[Math.min(state.r1Level, REFLEX_LEVELS.length - 1)];
+    state.r1Phase = 'ready';
+    updateR1Hud();
+
+    const fill = $('r1TimerFill');
+    fill.classList.remove('danger');
+    fill.style.width = '100%';
 
     const pad = $('reflexPad');
     pad.className = 'reflex-pad state-wait';
     $('reflexRing').className = 'reflex-ring';
-    $('reflexLabel').textContent = t.r1Wait;
+    $('reflexLabel').textContent = t.r1Ready;
     $('reflexHint').textContent = '';
 
     const decoyPool = TARGET_COLORS.filter((c) => c.key !== state.targetColor.key);
-    const decoyCount = prof.minDecoys + Math.floor(Math.random() * (prof.maxDecoys - prof.minDecoys + 1));
+    const decoyCount = R1_DECOY_RANGE.minDecoys + Math.floor(Math.random() * (R1_DECOY_RANGE.maxDecoys - R1_DECOY_RANGE.minDecoys + 1));
     let stepIdx = 0;
 
     const runStep = () => {
         state.r1Timer = null;
-        if (state.r1Phase !== 'wait' || !$('screenR1').classList.contains('active')) return;
+        if ((state.r1Phase !== 'ready' && state.r1Phase !== 'wait') || !$('screenR1').classList.contains('active')) return;
 
         if (stepIdx < decoyCount) {
+            state.r1Phase = 'wait';
             let candidates = decoyPool.filter((c) => c.key !== state.r1LastDecoyKey);
             if (candidates.length === 0) candidates = decoyPool;
             const decoy = candidates[Math.floor(Math.random() * candidates.length)];
@@ -343,72 +236,102 @@ function scheduleNextReflexTrial() {
             pad.className = `reflex-pad ${decoy.cls}`;
             $('reflexLabel').textContent = t.r1Decoys[stepIdx % t.r1Decoys.length];
             $('reflexHint').textContent = '';
-            playTone(270 + (stepIdx % 5) * 32, 0.035, 'sine', 0.04);
+            playTone(270 + (stepIdx % 5) * 32, 0.032, 'sine', 0.04);
 
             stepIdx++;
-            const delay = prof.minMs + Math.floor(Math.random() * (prof.maxMs - prof.minMs));
+            const delay = prof.decoyMin + Math.floor(Math.random() * (prof.decoyMax - prof.decoyMin));
             state.r1Timer = setTimeout(runStep, delay);
         } else {
             state.r1Raf = requestAnimationFrame(() => {
                 state.r1Raf = null;
-                if (state.r1Phase !== 'wait' || !$('screenR1').classList.contains('active')) return;
+                if ((state.r1Phase !== 'ready' && state.r1Phase !== 'wait') || !$('screenR1').classList.contains('active')) return;
                 state.r1Phase = 'go';
                 state.r1GoAt = performance.now();
                 pad.className = `reflex-pad ${state.targetColor.cls} state-go`;
                 $('reflexLabel').textContent = t.r1Go;
                 $('reflexHint').textContent = '';
-                playTone(920, 0.05, 'triangle', 0.06);
+                playTone(920, 0.048, 'triangle', 0.06);
+                startReflexWindowCountdown(prof);
             });
         }
     };
 
-    const initialDelay = 420 + Math.floor(Math.random() * 440);
-    state.r1Timer = setTimeout(runStep, initialDelay);
+    state.r1Timer = setTimeout(runStep, 320 + Math.floor(Math.random() * 200));
 }
 
-function triggerEarlyFalseStart() {
+function handleR1Fail(reason, prof = REFLEX_LEVELS[Math.min(state.r1Level, REFLEX_LEVELS.length - 1)]) {
     clearTimers({ keepFx: true });
+    if (!$('screenR1').classList.contains('active')) return;
+    state.r1Phase = 'done';
+    state.r1FailWindowMs = prof.windowMs;
     const t = getT();
-    state.r1Phase = 'early';
-    $('reflexPad').className = 'reflex-pad state-early';
-    $('reflexLabel').textContent = t.r1Early;
-    $('reflexHint').textContent = fmt(t.r1EarlyHint, { color: getTargetColorName() });
-    playTone(175, 0.14, 'sawtooth', 0.07);
-    state.r1Timer = setTimeout(scheduleNextReflexTrial, 820);
+    const pad = $('reflexPad');
+    const showFailCard = () => {
+        if (!$('screenR1').classList.contains('active')) return;
+        pad.className = 'reflex-pad state-early';
+        $('reflexLabel').textContent = fmt(reason === 'missed' ? t.r1Missed : t.r1Early, { lv: prof.level });
+        $('reflexHint').textContent = fmt(reason === 'missed' ? t.r1MissedHint : t.r1EarlyHint, { color: getTargetColorName() });
+        playTone(175, 0.14, 'sawtooth', 0.07);
+        state.r1Timer = setTimeout(() => {
+            state.r1Timer = null;
+            if (!$('screenR1').classList.contains('active')) return;
+            showRoundIntro(2);
+        }, 880);
+    };
+
+    if (reason === 'missed') {
+        // Visually flash the next decoy color so the player literally sees the target pass by!
+        const decoyPool = TARGET_COLORS.filter((c) => c.key !== state.targetColor.key);
+        const passed = decoyPool[Math.floor(Math.random() * decoyPool.length)] || decoyPool[0];
+        pad.className = `reflex-pad ${passed.cls}`;
+        $('reflexLabel').textContent = '';
+        $('reflexHint').textContent = '';
+        state.r1Timer = setTimeout(showFailCard, 170);
+    } else {
+        showFailCard();
+    }
 }
 
 function handleReflexTrigger() {
     if (!$('screenR1').classList.contains('active')) return;
-    if (state.r1Phase === 'wait') { triggerEarlyFalseStart(); return; }
+    if (state.r1Phase === 'wait') { handleR1Fail('early'); return; }
 
     if (state.r1Phase === 'go') {
         const rawMs = Math.round(performance.now() - state.r1GoAt);
-        if (rawMs < 100) { triggerEarlyFalseStart(); return; }
+        if (rawMs < 100) { handleR1Fail('early'); return; }
         clearTimers({ keepFx: true });
         state.r1Phase = 'pause';
         state.r1Trials.push(rawMs);
+        state.r1ClearedLevel = state.r1Level + 1;
+        state.r1Level++;
 
         const t = getT();
         const pad = $('reflexPad');
+        const allCleared = state.r1Level >= REFLEX_LEVELS.length;
         pad.className = 'reflex-pad state-result hit-punch';
         $('reflexRing').className = 'reflex-ring burst';
 
         const verdicts = t.r1HitVerdicts;
-        const verdict = rawMs <= 290 ? verdicts[0] : (rawMs <= 360 ? verdicts[1] : (rawMs <= 440 ? verdicts[2] : verdicts[3]));
-        $('reflexLabel').textContent = verdict;
-        $('reflexHint').textContent = `${state.r1Trials.length} / ${R1_PROFILES.length}`;
+        const verdict = rawMs <= 280 ? verdicts[0] : (rawMs <= 350 ? verdicts[1] : (rawMs <= 440 ? verdicts[2] : verdicts[3]));
+        $('reflexLabel').textContent = allCleared ? t.r1AllClear : verdict;
+        $('reflexHint').textContent = `LV. ${state.r1ClearedLevel} / ${REFLEX_LEVELS.length}`;
 
         updateR1Hud();
         const rect = pad.getBoundingClientRect();
         spawnSpark(rect.left + rect.width / 2, rect.top + rect.height / 2, [state.targetColor.hex, '#FAFAFA'], 18);
-        playTone(PENTATONIC_HZ[state.r1Trials.length % PENTATONIC_HZ.length], 0.08, 'triangle', 0.07);
+        if (allCleared) {
+            updateStageBar(1, 100);
+            playLevelClearChime();
+        } else {
+            playTone(PENTATONIC_HZ[state.r1Trials.length % PENTATONIC_HZ.length], 0.08, 'triangle', 0.07);
+        }
 
         state.r1Timer = setTimeout(() => {
             state.r1Timer = null;
             if (!$('screenR1').classList.contains('active')) return;
-            if (state.r1Trials.length >= R1_PROFILES.length) showRoundIntro(2);
+            if (allCleared) showRoundIntro(2);
             else scheduleNextReflexTrial();
-        }, 520);
+        }, allCleared ? 640 : 440);
     }
 }
 
@@ -454,7 +377,7 @@ function renderColorLevel() {
     state.r2OddIdx = Math.floor(Math.random() * totalTiles);
 
     $('r2Lv').textContent = `LV. ${pair.level}`;
-    applyTierBadge($('r2Tier'), pair.tier);
+    ui.applyTierBadge($('r2Tier'), pair.tier);
     if (state.r2Level >= 2) {
         $('r2Streak').textContent = fmt(getT().r2Combo, { n: state.r2Level });
         $('r2Streak').classList.remove('hidden');
@@ -539,33 +462,6 @@ function onColorTilePick(idx, btnEl) {
 }
 
 /* ================= ROUND 3: 10-LEVEL TIMED MEMORY MATRIX ================= */
-function startStaticNoiseLoop() {
-    const canvas = $('noiseCanvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const w = canvas.width;
-    const h = canvas.height;
-    const cell = 12;
-
-    const renderFrame = () => {
-        for (let y = 0; y < h; y += cell) {
-            for (let x = 0; x < w; x += cell) {
-                const v = Math.random();
-                ctx.fillStyle = v > 0.62 ? '#F4F4F5' : (v > 0.30 ? '#52525B' : '#0A0A0D');
-                ctx.fillRect(x, y, cell, cell);
-            }
-        }
-    };
-    const draw = () => {
-        if (state.r3Phase !== 'mask') { state.noiseRaf = null; return; }
-        renderFrame();
-        state.noiseRaf = requestAnimationFrame(draw);
-    };
-    renderFrame();
-    state.noiseRaf = requestAnimationFrame(draw);
-}
-
 function startRound3() {
     clearTimers({ keepFx: true });
     state.r3Idx = 0;
@@ -627,7 +523,7 @@ function runMemoryLevel() {
     while (state.r3TargetSet.size < cfg.span) state.r3TargetSet.add(Math.floor(Math.random() * totalCells));
 
     $('r3Lv').textContent = `LV. ${cfg.level}`;
-    applyTierBadge($('r3Tier'), cfg.tier);
+    ui.applyTierBadge($('r3Tier'), cfg.tier);
     $('r3Count').textContent = `${cfg.span} ${t.m3Unit}`;
     $('memStatus').textContent = fmt(t.r3Watch, { n: cfg.span });
     $('memMask').classList.add('hidden');
@@ -660,7 +556,7 @@ function runMemoryLevel() {
         state.r3Phase = 'mask';
         $('memMask').classList.remove('hidden');
         $('memStatus').textContent = '';
-        startStaticNoiseLoop();
+        startStaticNoiseLoop(state);
 
         const t2 = setTimeout(() => {
             if (!$('screenR3').classList.contains('active') || state.r3Phase !== 'mask') return;
@@ -717,19 +613,19 @@ function onMemCellPick(idx, cellEl) {
 
 /* ================= INIT ================= */
 function init() {
-    measureRefreshRate();
+    measureRefreshRate(state);
     const params = new URLSearchParams(window.location.search);
     const forcedLang = (params.get('lang') || '').trim().toLowerCase();
     if (SUPPORTED_LANGS.includes(forcedLang)) state.lang = forcedLang;
     if (params.has('c')) state.challenger = decodeChallenge(params.get('c'));
 
-    applyI18n();
+    ui.applyI18n();
     resultCtrl.bindResultListeners();
 
     fetchGlobalStats().then((stats) => {
         if (!stats) return;
         state.globalStats = stats;
-        renderLiveCounter();
+        ui.renderLiveCounter();
     });
 
     $('brandHomeBtn').addEventListener('click', () => {
@@ -739,7 +635,7 @@ function init() {
     });
     $('dismissChallengerBtn').addEventListener('click', () => {
         state.challenger = null;
-        applyI18n();
+        ui.applyI18n();
     });
     $('startBtn').addEventListener('click', () => {
         unlockAudio();
@@ -754,7 +650,7 @@ function init() {
     $('soundToggle').addEventListener('click', () => {
         setSoundEnabled(!isSoundEnabled());
         if (isSoundEnabled()) unlockAudio();
-        applyI18n();
+        ui.applyI18n();
     });
     $('reflexPad').addEventListener('pointerdown', (e) => {
         e.preventDefault();

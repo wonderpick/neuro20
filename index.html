@@ -87,25 +87,25 @@
       <button id="startBtn" class="btn-primary btn-glow" type="button" data-i18n="startBtn">Start</button>
     </section>
 
-    <!-- SHARED PER-ROUND INSTANT VISUAL INTRO (BIG LIVE DEMO + 3-WORD PUNCH!) -->
+    <!-- SHARED PER-ROUND INSTANT VISUAL INTRO (LARGE ANIMATED DEMO + 1-LINE GUIDE + START) -->
     <section id="screenIntro" class="screen screen-center" aria-live="polite">
       <span id="introKicker" class="intro-kicker">01 / 03</span>
       <div id="introVisual" class="intro-visual intro-visual-lg" aria-hidden="true"></div>
-      <h2 id="introTitle" class="intro-title">Tap only BLUE!</h2>
+      <h2 id="introTitle" class="intro-title">Catch BLUE before it passes!</h2>
+      <p id="introSub" class="intro-sub">Colors stream faster each level · up to LV.10</p>
       <button id="introGoBtn" class="btn-primary" type="button" data-i18n="roundStartBtn">Go!</button>
     </section>
 
-    <!-- SCREEN 1: ROUND 1 RANDOM TARGET-COLOR REFLEX -->
+    <!-- SCREEN 1: ROUND 1 10-LEVEL PASSING-COLOR REFLEX -->
     <section id="screenR1" class="screen screen-play" aria-live="polite">
       <div class="hud-row">
         <div class="hud-left">
-          <span id="r1TargetPin" class="target-pin"><i id="r1TargetDot" class="target-dot"></i><span id="r1TargetName">GREEN</span></span>
+          <span id="r1Lv" class="hud-lv">LV. 1</span>
           <span id="r1Tier" class="tier-tag t-easy">EASY</span>
         </div>
-        <div id="r1Dots" class="mini-dots" aria-hidden="true">
-          <span></span><span></span><span></span><span></span><span></span>
-        </div>
+        <span id="r1TargetPin" class="target-pin"><i id="r1TargetDot" class="target-dot"></i><span id="r1TargetName">GREEN</span></span>
       </div>
+      <div class="timer-track" aria-hidden="true"><div id="r1TimerFill" class="timer-fill"></div></div>
 
       <button id="reflexPad" class="reflex-pad state-wait" type="button">
         <span id="reflexRing" class="reflex-ring" aria-hidden="true"></span>
