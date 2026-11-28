@@ -1,0 +1,13 @@
+{
+  "name": "neuro20-telemetry",
+  "main": "src/index.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "neuro20-global-stats",
+      "database_id": "0c521546-f559-4535-8cf9-bb1e9d69fe17"
+    }
+  ]
+}

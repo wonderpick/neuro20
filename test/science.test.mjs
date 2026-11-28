@@ -178,3 +178,44 @@ test('N20-09 (100K Monte-Carlo Balance Ratchet): Shifted Log-Normal Go/No-Go RT,
     assert.ok(appSrc.includes('minDecoys: 0, maxDecoys: 6'), 'Round 1 must allow true 1..7 random flash positions (0..6 decoys)');
     assert.ok(htmlSrc.includes('id="r3TimerFill"') && appSrc.includes('startMemoryCountdown'), 'Round 3 must enforce recall countdown timer');
 });
+
+
+import { encodeQrMatrix } from '../src/qr.js';
+import { buildSnsIntent } from '../src/telemetry.js';
+import { TARGET_COLORS } from '../src/i18n.js';
+
+test('N20-10 (v4.0 QR + 5-SNS + 6-Hue Target): QR matrix valid, 5-SNS intents carry duel URL, and 6 target colors localized across all 5 languages', () => {
+    const duelUrl = 'https://wonderpick.github.io/neuro20/?c=22-310-3.1-8';
+    const qr = encodeQrMatrix(duelUrl);
+    assert.equal(qr.version, 3);
+    assert.equal(qr.size, 29);
+    // Top-left 7x7 finder outer border must be solid dark
+    for (let i = 0; i < 7; i++) {
+        assert.equal(qr.matrix[0][i], true);
+        assert.equal(qr.matrix[6][i], true);
+        assert.equal(qr.matrix[i][0], true);
+        assert.equal(qr.matrix[i][6], true);
+    }
+    // Center 3x3 finder core dark
+    assert.equal(qr.matrix[3][3], true);
+    // Dark module (4*v + 9, 8) = (21, 8) must be true
+    assert.equal(qr.matrix[qr.size - 8][8], true);
+
+    // 5-SNS direct link intents all carry encoded duel URL
+    for (const p of ['x', 'threads', 'linkedin']) {
+        const res = buildSnsIntent(p, { text: 'Age 22', url: duelUrl, lang: 'ko' });
+        assert.equal(res.mode, 'intent');
+        assert.ok(res.url.includes(encodeURIComponent(duelUrl)), `${p} intent must embed duel URL`);
+    }
+    assert.ok(buildSnsIntent('messenger', { text: 'Age 22', url: duelUrl, lang: 'ko' }).url.startsWith('https://line.me/'));
+    assert.ok(buildSnsIntent('messenger', { text: 'Age 22', url: duelUrl, lang: 'en' }).url.startsWith('https://wa.me/'));
+    assert.equal(buildSnsIntent('native', { text: 'Age 22', url: duelUrl, lang: 'ko' }).mode, 'native');
+
+    // All 6 target colors localized in all 5 languages
+    assert.equal(TARGET_COLORS.length, 6);
+    for (const lang of SUPPORTED_LANGS) {
+        for (const c of TARGET_COLORS) {
+            assert.ok(typeof I18N[lang].colors[c.key] === 'string' && I18N[lang].colors[c.key].length > 0, `Missing color ${c.key} in ${lang}`);
+        }
+    }
+});
