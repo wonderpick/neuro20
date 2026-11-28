@@ -7,7 +7,7 @@
  */
 export const TELEMETRY_API_BASE = 'https://neuro20-telemetry.apify-factory-rapidapi-gateway.workers.dev';
 export const CANONICAL_BASE = 'https://wonderpick.github.io/neuro20';
-export const KAKAO_JS_KEY = '635e9a63c0a58b7551f36c0f44fafd75'; // Public Kakao Developers client-side JS key (WonderPick app)
+export const KAKAO_JS_KEY = '349d2bc3ac859cf8fb75c74c5d6f39f2'; // Public Kakao Developers client-side JS key (dedicated NEURO20 app #1670646)
 
 const KAKAO_SDK_URL = 'https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js';
 let kakaoLoadPromise = null;
@@ -30,7 +30,7 @@ export function buildLocalizedShareUrl({ lang = 'en', brainAge = 28, token = '' 
 export function buildLocalizedOgImageUrl({ lang = 'en', brainAge = 28 }) {
     const safeLang = ['en', 'ko', 'ja', 'es', 'zh'].includes(lang) ? lang : 'en';
     const clampedAge = Math.max(18, Math.min(72, Math.round(Number(brainAge) || 28)));
-    return `${CANONICAL_BASE}/assets/og/og-${safeLang}-${clampedAge}.jpg`;
+    return `${CANONICAL_BASE}/assets/og/og-${safeLang}-${clampedAge}.jpg?v=67`;
 }
 
 export function buildEmojiMeter(pct, filledEmoji) {

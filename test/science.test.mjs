@@ -285,6 +285,8 @@ test('N20-11 (v6.1 Strict System-vs-User Hygiene + 1-Shot Reveal + Zero-Download
         assert.ok(fs.existsSync(path.join(root, 'assets', 'og', `og-${lang}.jpg`)), `Missing base OG jpg for ${lang}`);
         const mp4Path = path.join(root, 'assets', 'og', `vid-${lang}.mp4`);
         assert.ok(fs.existsSync(mp4Path) && fs.statSync(mp4Path).size > 50000, `Explosive motion MP4 ${mp4Path} must exist and be real motion video (>50KB)`);
+        const gifPath = path.join(root, 'assets', 'og', `highlight-${lang}.gif`);
+        assert.ok(fs.existsSync(gifPath) && fs.statSync(gifPath).size > 50000, `Animated gameplay GIF ${gifPath} must exist and be real motion GIF (>50KB)`);
         for (const legacy of ['s-plus', 's', 'a', 'b', 'c']) {
             assert.equal(fs.existsSync(path.join(root, lang, legacy)), false, `Orphaned legacy tier dir /${lang}/${legacy} must stay removed`);
         }

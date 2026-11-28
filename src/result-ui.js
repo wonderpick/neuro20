@@ -269,12 +269,15 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         // 2. KakaoTalk (KO) / Native App Share (EN/JA/ES/ZH) — ZERO downloads!
         if (platform === 'kakao') {
             if (state.lang === 'ko') {
+                const effTop = getEffectiveTop(state.lastResult);
+                const kakaoTitle = `두뇌 나이 ${state.lastResult.brainAge}세 · 상위 ${effTop}%`;
+                const kakaoDesc = `반응 LV.${state.r1ClearedLevel} · 색감 LV.${state.r2ClearedLevel} · 기억 LV.${state.r3ClearedLevel}`;
                 const sentKakao = await shareViaKakao({
-                    title,
-                    description: `⚡${buildEmojiMeter(state.lastResult.scores.reaction, '🟩')} 👁️${buildEmojiMeter(state.lastResult.scores.color, '🟪')} 🧩${buildEmojiMeter(state.lastResult.scores.memory, '🟦')}`,
+                    title: kakaoTitle,
+                    description: kakaoDesc,
                     imageUrl: buildLocalizedOgImageUrl({ lang: state.lang, brainAge: state.lastResult.brainAge }),
                     linkUrl: url,
-                    buttonTitle: t.videoCta.replace(/\s*→$/, ''),
+                    buttonTitle: '나도 30초 측정하기',
                 });
                 if (sentKakao) return;
             }
