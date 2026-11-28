@@ -741,6 +741,7 @@ function init() {
     $('introGoBtn').addEventListener('click', launchPendingRound);
     $('retryBtn').addEventListener('click', () => {
         unlockAudio();
+        resultCtrl.closeVideoStudio();
         showRoundIntro(1);
     });
     $('soundToggle').addEventListener('click', () => {

@@ -181,27 +181,23 @@ test('N20-09 (100K Monte-Carlo Balance Ratchet): Shifted Log-Normal Go/No-Go RT,
 
 
 import { encodeQrMatrix } from '../src/qr.js';
-import { buildEmojiMeter, buildLocalizedShareUrl, buildSnsIntent, getTierMeta, TIER_SLUGS } from '../src/telemetry.js';
+import { buildEmojiMeter, buildLocalizedShareUrl, buildSnsIntent, getTierMeta } from '../src/telemetry.js';
 import { TARGET_COLORS } from '../src/i18n.js';
 
 test('N20-10 (v4.0 QR + 5-SNS + 6-Hue Target): QR matrix valid, 5-SNS intents carry duel URL, and 6 target colors localized across all 5 languages', () => {
-    const duelUrl = 'https://wonderpick.github.io/neuro20/ko/s/?c=22-310-3.1-8';
+    const duelUrl = 'https://wonderpick.github.io/neuro20/ko/22/?c=22-310-3.1-8';
     const qr = encodeQrMatrix(duelUrl);
     assert.ok(qr.version >= 3 && qr.version <= 5, `Unexpected QR version ${qr.version}`);
     assert.equal(qr.size, 17 + qr.version * 4);
-    // Top-left 7x7 finder outer border must be solid dark
     for (let i = 0; i < 7; i++) {
         assert.equal(qr.matrix[0][i], true);
         assert.equal(qr.matrix[6][i], true);
         assert.equal(qr.matrix[i][0], true);
         assert.equal(qr.matrix[i][6], true);
     }
-    // Center 3x3 finder core dark
     assert.equal(qr.matrix[3][3], true);
-    // Dark module (4*v + 9, 8) must be true
     assert.equal(qr.matrix[qr.size - 8][8], true);
 
-    // 5-SNS direct link intents all carry encoded duel URL
     for (const p of ['x', 'threads', 'linkedin']) {
         const res = buildSnsIntent(p, { text: 'Age 22', url: duelUrl, lang: 'ko' });
         assert.equal(res.mode, 'intent');
@@ -211,7 +207,6 @@ test('N20-10 (v4.0 QR + 5-SNS + 6-Hue Target): QR matrix valid, 5-SNS intents ca
     assert.ok(buildSnsIntent('messenger', { text: 'Age 22', url: duelUrl, lang: 'en' }).url.startsWith('https://wa.me/'));
     assert.equal(buildSnsIntent('native', { text: 'Age 22', url: duelUrl, lang: 'ko' }).mode, 'native');
 
-    // All 6 target colors localized in all 5 languages
     assert.equal(TARGET_COLORS.length, 6);
     for (const lang of SUPPORTED_LANGS) {
         for (const c of TARGET_COLORS) {
@@ -220,20 +215,28 @@ test('N20-10 (v4.0 QR + 5-SNS + 6-Hue Target): QR matrix valid, 5-SNS intents ca
     }
 });
 
-test('N20-11 (v5.0 Consumer-Pure UI + 5-Lang×5-Tier OG + Wordle Meter + 5s Video Engine Ratchet)', () => {
+test('N20-11 (v5.5 Consumer-Pure + Exact-Age 280 OG + og:video MP4 + Unified Auto-Video Share Ratchet)', () => {
     const dir = path.dirname(fileURLToPath(import.meta.url));
     const root = path.join(dir, '..');
     const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const appSrc = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+    const resUiSrc = fs.readFileSync(path.join(root, 'src', 'result-ui.js'), 'utf8');
     const cardSrc = fs.readFileSync(path.join(root, 'src', 'share-card.js'), 'utf8');
     const videoSrc = fs.readFileSync(path.join(root, 'src', 'share-video.js'), 'utf8');
 
-    // 1. Consumer-pure UI: ZERO dev jargon (ΔE, ms, Hz, phone/PC auto-detect) in visible HTML/share-card/share-video
+    // 1. Consumer-pure UI + lean modularity
     assert.equal(/ΔE|\b310 ms\b|\b60Hz\b|hwNote|globalStatsDrawer|Works on phone/.test(htmlSrc), false, 'index.html must be 100% consumer-pure');
     assert.equal(/ΔE|\bm1Unit\b/.test(cardSrc), false, 'share-card.js must not show ΔE or ms');
     assert.equal(/ΔE|\bm1Unit\b/.test(videoSrc), false, 'share-video.js must not show ΔE or ms');
     assert.ok(appSrc.length < 30000, 'app.js stays lean and modular');
-    // L3 v5.0 Ratchets: Korean target colors end with 색 (valid batchim), QR cached 1x, tab-jump bounded, upfront MediaRecorder check
+    assert.ok(resUiSrc.includes('startBackgroundAutoVideo') && htmlSrc.includes('id="unifiedShareBtn"'), 'Result screen must auto-generate video in background for unified 1-tap share');
+    assert.ok(htmlSrc.includes('id="bgRecCanvas"') && htmlSrc.includes('id="videoPreviewPlayer"'), 'Background recording must use non-display:none #bgRecCanvas and live <video> playback');
+    assert.ok(resUiSrc.includes('dataUrlToFile(') && !resUiSrc.includes('fetch(dataUrl)'), 'Unified share must decode PNG synchronously without breaking iOS UserActivation');
+    for (const lang of SUPPORTED_LANGS) {
+        for (const legacy of ['s-plus', 's', 'a', 'b', 'c']) {
+            assert.equal(fs.existsSync(path.join(root, lang, legacy)), false, `Orphaned legacy tier dir /${lang}/${legacy} must be removed`);
+        }
+    }
     for (const c of TARGET_COLORS) {
         assert.ok(I18N.ko.colors[c.key].endsWith('색'), `Korean color ${c.key} must end with 색 for grammatical particles`);
     }
@@ -243,36 +246,31 @@ test('N20-11 (v5.0 Consumer-Pure UI + 5-Lang×5-Tier OG + Wordle Meter + 5s Vide
         assert.ok(lines <= 800, `src/${f} exceeds 800-line modularity limit (${lines} lines)`);
     }
 
-    // 2. Wordle-style spoiler-free emoji meter works cleanly
+    // 2. Wordle-style spoiler-free emoji meter + exact-age localized share URLs
     assert.equal(buildEmojiMeter(100, '🟩'), '🟩🟩🟩🟩🟩');
     assert.equal(buildEmojiMeter(58, '🟪'), '🟪🟪🟪⬜⬜');
     assert.equal(buildEmojiMeter(5, '🟦'), '🟦⬜⬜⬜⬜');
-
-    // 3. Localized 5-lang × 5-tier share URLs + static OG HTML stubs + PNG cards all exist & match
     assert.equal(getTierMeta(5).slug, 's-plus');
-    assert.equal(getTierMeta(20).slug, 's');
-    assert.equal(getTierMeta(40).slug, 'a');
-    assert.equal(getTierMeta(65).slug, 'b');
-    assert.equal(getTierMeta(85).slug, 'c');
 
-    const koUrl = buildLocalizedShareUrl({ lang: 'ko', topPercent: 6, token: '21-310-2.5-9' });
-    assert.equal(koUrl, 'https://wonderpick.github.io/neuro20/ko/s-plus/?c=21-310-2.5-9');
+    const koUrl = buildLocalizedShareUrl({ lang: 'ko', brainAge: 21, token: '21-310-2.5-9' });
+    assert.equal(koUrl, 'https://wonderpick.github.io/neuro20/ko/21/?c=21-310-2.5-9');
     assert.equal(koUrl.includes('workers.dev') || koUrl.includes('apify'), false, 'Share URL must stay clean consumer domain');
 
+    // 3. All 5 languages have base OG JPEG, looping og:video MP4, and exact-age (18..72) routes + JPEGs
+    const sampleAges = [18, 21, 29, 44, 72];
     for (const lang of SUPPORTED_LANGS) {
-        const baseHtml = path.join(root, lang, 'index.html');
-        const basePng = path.join(root, 'assets', 'og', `og-${lang}.png`);
-        assert.ok(fs.existsSync(baseHtml), `Missing base localized route ${baseHtml}`);
-        assert.ok(fs.existsSync(basePng) && fs.statSync(basePng).size > 5000, `Missing base OG PNG ${basePng}`);
-
-        for (const slug of TIER_SLUGS) {
-            const tierHtml = path.join(root, lang, slug, 'index.html');
-            const tierPng = path.join(root, 'assets', 'og', `og-${lang}-${slug}.png`);
-            assert.ok(fs.existsSync(tierHtml), `Missing localized tier route ${tierHtml}`);
-            assert.ok(fs.existsSync(tierPng) && fs.statSync(tierPng).size > 5000, `Missing tier OG PNG ${tierPng}`);
-            const stub = fs.readFileSync(tierHtml, 'utf8');
-            assert.ok(stub.includes(`og-${lang}-${slug}.png`), `${tierHtml} must point og:image to og-${lang}-${slug}.png`);
-            assert.ok(stub.includes(`?lang=${lang}`), `${tierHtml} must redirect with ?lang=${lang}`);
+        assert.ok(fs.existsSync(path.join(root, lang, 'index.html')), `Missing base route /${lang}/`);
+        assert.ok(fs.existsSync(path.join(root, 'assets', 'og', `og-${lang}.jpg`)), `Missing base OG jpg for ${lang}`);
+        assert.ok(fs.existsSync(path.join(root, 'assets', 'og', `vid-${lang}.mp4`)), `Missing og:video MP4 for ${lang}`);
+        for (const age of sampleAges) {
+            const ageHtml = path.join(root, lang, String(age), 'index.html');
+            const ageJpg = path.join(root, 'assets', 'og', `og-${lang}-${age}.jpg`);
+            assert.ok(fs.existsSync(ageHtml), `Missing exact-age route ${ageHtml}`);
+            assert.ok(fs.existsSync(ageJpg) && fs.statSync(ageJpg).size > 5000, `Missing exact-age OG jpg ${ageJpg}`);
+            const stub = fs.readFileSync(ageHtml, 'utf8');
+            assert.ok(stub.includes(`og-${lang}-${age}.jpg`), `${ageHtml} must point og:image to og-${lang}-${age}.jpg`);
+            assert.ok(stub.includes(`vid-${lang}.mp4`), `${ageHtml} must include og:video vid-${lang}.mp4`);
+            assert.ok(stub.includes(`?lang=${lang}`), `${ageHtml} must redirect with ?lang=${lang}`);
         }
     }
 });
