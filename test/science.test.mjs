@@ -132,12 +132,12 @@ test('N20-07 (L3 v2.0 Ratchet): app.js & share-card.js match science.js exact pr
 });
 
 
-test('N20-08 (v6.5 Unified 15-Level Progression): 15 reflex levels, 15 color levels (3x3->8x8, ΔE 18->1.2) and 15 memory levels (3x3->7x7, 3->17 tiles)', () => {
+test('N20-08 (v6.6 Unified 15-Level Parity): All 3 games scale LV.1->15 with aligned LV.7-8 ~50% midpoints', () => {
     assert.equal(REFLEX_LEVELS.length, 15);
     assert.equal(COLOR_LEVELS.length, 15);
     assert.equal(COLOR_LEVELS[0].gridSize, 3);
     assert.equal(COLOR_LEVELS[14].gridSize, 8);
-    assert.equal(COLOR_LEVELS[14].targetDeltaE, 1.2);
+    assert.equal(COLOR_LEVELS[14].targetDeltaE, 0.9);
     for (let i = 1; i < COLOR_LEVELS.length; i++) {
         assert.ok(COLOR_LEVELS[i].targetDeltaE < COLOR_LEVELS[i - 1].targetDeltaE, `Color ΔE must strictly decrease at LV.${i + 1}`);
         assert.ok(COLOR_LEVELS[i].gridSize >= COLOR_LEVELS[i - 1].gridSize, `Color gridSize must be monotonic at LV.${i + 1}`);
@@ -145,36 +145,50 @@ test('N20-08 (v6.5 Unified 15-Level Progression): 15 reflex levels, 15 color lev
 
     assert.equal(MEMORY_LEVELS.length, 15);
     assert.equal(MEMORY_LEVELS[0].span, 3);
-    assert.equal(MEMORY_LEVELS[14].span, 17);
-    assert.equal(MEMORY_LEVELS[14].gridSize, 7);
+    assert.equal(MEMORY_LEVELS[14].span, 11);
+    assert.equal(MEMORY_LEVELS[14].gridSize, 6);
     for (let i = 1; i < MEMORY_LEVELS.length; i++) {
-        assert.ok(MEMORY_LEVELS[i].span > MEMORY_LEVELS[i - 1].span, `Memory span must increase at LV.${i + 1}`);
-        assert.ok(MEMORY_LEVELS[i].gridSize >= MEMORY_LEVELS[i - 1].gridSize);
-        assert.ok(MEMORY_LEVELS[i].showMs < MEMORY_LEVELS[i - 1].showMs, `Memory flash duration must shorten at LV.${i + 1}`);
+        const prev = MEMORY_LEVELS[i - 1];
+        const cur = MEMORY_LEVELS[i];
+        assert.ok(cur.span >= prev.span && cur.gridSize >= prev.gridSize, `Memory span/grid must be monotonic at LV.${i + 1}`);
+        assert.ok(cur.span > prev.span || cur.gridSize > prev.gridSize || cur.showMs < prev.showMs, `Memory LV.${i + 1} must strictly increase difficulty`);
     }
 
-    // Codec round-trips new max span (17) and ΔE 1.2 cleanly
-    const god = evaluatePerformance({ reactionMs: 175, bestDeltaE: 1.2, memorySpan: 17, refreshHz: 120 });
+    // Cross-round parity check: LV.8 across all 3 games lands in the same ~40..50% band!
+    const midAll8 = evaluatePerformance({
+        reactionMs: computeReflexReactionMs(Array(8).fill(330), 8),
+        bestDeltaE: COLOR_LEVELS[7].targetDeltaE,
+        memorySpan: MEMORY_LEVELS[7].span,
+        memoryLevel: 8,
+        refreshHz: 60,
+    });
+    for (const key of ['reaction', 'color', 'memory']) {
+        const top = 100 - midAll8.scores[key];
+        assert.ok(top >= 38 && top <= 52, `LV.8 ${key} should sit near 45% (got TOP ${top}%)`);
+    }
+
+    // Codec round-trips new max span (11) and ΔE 0.9 cleanly
+    const god = evaluatePerformance({ reactionMs: 175, bestDeltaE: 0.9, memorySpan: 11, memoryLevel: 15, refreshHz: 120 });
     const tok = encodeChallenge(god);
     const dec = decodeChallenge(tok);
-    assert.deepEqual(dec, { brainAge: god.brainAge, reactionMs: 175, bestDeltaE: 1.2, memorySpan: 17 });
+    assert.deepEqual(dec, { brainAge: god.brainAge, reactionMs: 175, bestDeltaE: 0.9, memorySpan: 11 });
 });
 
 
-test('N20-09 (100K Monte-Carlo Balance Ratchet): Shifted Log-Normal 15-Level Passing-Color RT, OLED Weber-Fechner log-ΔE, fast-flash VPT memory & 1..7 uniform decoy range', () => {
-    const cautious = evaluatePerformance({ reactionMs: 590, bestDeltaE: 4.9, memorySpan: 5, refreshHz: 60 });
-    const avgHuman = evaluatePerformance({ reactionMs: 515, bestDeltaE: 3.3, memorySpan: 6, refreshHz: 60 });
-    const strongMem = evaluatePerformance({ reactionMs: 360, bestDeltaE: 1.9, memorySpan: 9, refreshHz: 120 });
+test('N20-09 (100K Monte-Carlo Balance Ratchet): Unified 15-Level RT/Color/Memory midpoints & 1..7 uniform decoy range', () => {
+    const cautious = evaluatePerformance({ reactionMs: 540, bestDeltaE: 5.0, memorySpan: 5, memoryLevel: 5, refreshHz: 60 });
+    const avgHuman = evaluatePerformance({ reactionMs: 462, bestDeltaE: 3.5, memorySpan: 7, memoryLevel: 7.5, refreshHz: 60 });
+    const strongMem = evaluatePerformance({ reactionMs: 320, bestDeltaE: 1.7, memorySpan: 9, memoryLevel: 12, refreshHz: 120 });
 
-    // Cautious 590ms effective RT must NEVER slam into Top 99% cliff
-    assert.ok(100 - cautious.scores.reaction <= 82, `590ms Go/No-Go should be <= Top 82%, got Top ${100 - cautious.scores.reaction}%`);
-    // Midpoint human (515ms eff RT + ΔE 3.3/LV.9 + 6 tiles/LV.4) should sit right near median (44..56%)
+    // Cautious 540ms effective RT must NEVER slam into Top 99% cliff
+    assert.ok(100 - cautious.scores.reaction <= 88, `540ms Go/No-Go should be <= Top 88%, got Top ${100 - cautious.scores.reaction}%`);
+    // Midpoint human (LV.7-8 across all 3 rounds) sits right at median (44..56%)
     assert.ok(100 - avgHuman.scores.reaction >= 44 && 100 - avgHuman.scores.reaction <= 56);
     assert.ok(100 - avgHuman.scores.color >= 44 && 100 - avgHuman.scores.color <= 56);
     assert.ok(100 - avgHuman.scores.memory >= 44 && 100 - avgHuman.scores.memory <= 56);
-    // 9 tiles under harder fast-flash R3 should be strong (Top 4..10%), NOT inflated Top 1%
-    const mem9Top = 100 - strongMem.scores.memory;
-    assert.ok(mem9Top >= 4 && mem9Top <= 10, `9 tiles should be Top 4..10%, got Top ${mem9Top}%`);
+    // LV.12 (9 tiles) should be strong (Top 3..9%), NOT inflated Top 1%
+    const mem12Top = 100 - strongMem.scores.memory;
+    assert.ok(mem12Top >= 3 && mem12Top <= 9, `LV.12 memory should be Top 3..9%, got Top ${mem12Top}%`);
 
     const dir = path.dirname(fileURLToPath(import.meta.url));
     const appSrc = fs.readFileSync(path.join(dir, '..', 'src', 'app.js'), 'utf8');

@@ -104,16 +104,15 @@ for (let i = 0; i < N; i++) {
 
     const ageDelta = Math.max(0, age - 24);
 
-    // 1) Round 1: Actual 10-Level Passing-Color Go/No-Go Ladder (Ex-Gaussian RT + decoy trap slip + windowMs pass-by cutoff)
-    const mu = 292 + ageDelta * 1.15 + hw.lagMs - zLatentRt * 42;
-    const sigma = 34;
-    const tau = 52 + ageDelta * 0.35;
+    // 1) Round 1: Actual 15-Level Passing-Color Go/No-Go Ladder (Ex-Gaussian RT + decoy trap slip + windowMs pass-by cutoff)
+    const mu = 278 + ageDelta * 1.1 + hw.lagMs - zLatentRt * 36;
+    const sigma = 30;
+    const tau = 44 + ageDelta * 0.32;
     const trials = [];
     let r1Cleared = 0;
     let r1FailWin = REFLEX_LEVELS[0].windowMs;
     for (const lv of REFLEX_LEVELS) {
-        // Small realistic decoy false-alarm risk per level (~2.2% at LV.1 rising gently to ~5.5% at LV.10)
-        const trapSlipProb = 0.02 + (lv.level - 1) * 0.004;
+        const trapSlipProb = 0.015 + (lv.level - 1) * 0.0025;
         if (rng() < trapSlipProb) {
             r1FailWin = lv.windowMs;
             break;
@@ -129,9 +128,9 @@ for (let i = 0; i < N; i++) {
     }
     const rtMed = computeReflexReactionMs(trials, r1Cleared, r1FailWin);
 
-    // 2) Round 2: Timed 12-level CIEDE2000 Shade Hunter on modern OLED/Retina displays (4% mild CVD tail)
+    // 2) Round 2: Timed 15-level CIEDE2000 Shade Hunter (LV.7–8 = ~50% midpoint)
     const hasCvd = rng() < 0.04;
-    const log2Threshold = Math.log2(2.35) + ageDelta * 0.011 - zLatentColor * 0.58 + (hasCvd ? 1.35 : 0);
+    const log2Threshold = Math.log2(2.45) + ageDelta * 0.011 - zLatentColor * 0.62 + (hasCvd ? 1.35 : 0);
     const playerThresholdDe = Math.pow(2, log2Threshold);
     let bestDeltaE = null;
     for (const lv of COLOR_LEVELS) {
@@ -141,20 +140,24 @@ for (let i = 0; i < N; i++) {
         else break;
     }
 
-    // 3) Round 3: Faster-flash 15-level Masked VPT Memory Matrix (3..17 tiles, shorter showMs & earlier 5x5/6x6/7x7)
-    const memCap = 7.3 - ageDelta * 0.042 + zLatentMem * 1.72;
+    // 3) Round 3: Unified 15-level Fast-Flash Masked VPT Memory Matrix (LV.7–8 = ~50% midpoint)
+    const memCapLv = 8.4 - ageDelta * 0.065 + zLatentMem * 2.55;
     let memorySpan = 0;
+    let memoryLevel = 0;
     for (const lv of MEMORY_LEVELS) {
-        const margin = memCap - lv.span;
-        const passProb = 1 / (1 + Math.exp(-margin * 1.65));
-        if (rng() < passProb) memorySpan = lv.span;
-        else break;
+        const margin = memCapLv - lv.level;
+        const passProb = 1 / (1 + Math.exp(-margin * 1.15));
+        if (rng() < passProb) {
+            memorySpan = lv.span;
+            memoryLevel = lv.level;
+        } else break;
     }
 
     const res = evaluatePerformance({
         reactionMs: rtMed,
         bestDeltaE,
         memorySpan,
+        memoryLevel,
         refreshHz: hw.hz,
     });
 

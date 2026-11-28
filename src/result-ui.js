@@ -208,6 +208,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
             reactionMs: medRt,
             bestDeltaE: state.r2BestDeltaE,
             memorySpan: state.r3MaxSpan,
+            memoryLevel: state.r3ClearedLevel,
             refreshHz: state.refreshHz,
         });
         state.lastResult = result;
