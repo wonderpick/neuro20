@@ -1,0 +1,228 @@
+{
+  "verdict": "BALANCE_PASS",
+  "checks": [
+    {
+      "name": "Reflex median in 42..58%",
+      "ok": true
+    },
+    {
+      "name": "Color median in 42..58%",
+      "ok": true
+    },
+    {
+      "name": "Memory median in 42..58%",
+      "ok": true
+    },
+    {
+      "name": "Overall median in 42..58%",
+      "ok": true
+    },
+    {
+      "name": "Reflex TOP 99% cliff <= 3.5%",
+      "ok": true
+    },
+    {
+      "name": "Memory TOP 1% inflation <= 3.5%",
+      "ok": true
+    },
+    {
+      "name": "Overall TOP 1% <= 3.5% & TOP 99% <= 3.5%",
+      "ok": true
+    },
+    {
+      "name": "Positive age correlation r >= 0.25",
+      "ok": true
+    }
+  ],
+  "simulatedPlayers": 100000,
+  "rawPopulation": {
+    "reactionMs": {
+      "p10": 343,
+      "p25": 379,
+      "p50": 420,
+      "p75": 462,
+      "p90": 502,
+      "rateTop1Pct": 0,
+      "rateTop10Pct": 0,
+      "rateTop99Pct": 100
+    },
+    "bestDeltaE": {
+      "p10": 2,
+      "p25": 3.1,
+      "p50": 4,
+      "p75": 5.2,
+      "p90": 9,
+      "rateTop1Pct": 0.61,
+      "rateTop10Pct": 95.09,
+      "rateTop99Pct": 0
+    },
+    "memorySpan": {
+      "p10": 4,
+      "p25": 5,
+      "p50": 6,
+      "p75": 8,
+      "p90": 9,
+      "rateTop1Pct": 3.37,
+      "rateTop10Pct": 98.56,
+      "rateTop99Pct": 0
+    },
+    "estimatedAge": {
+      "p10": 24,
+      "p25": 28,
+      "p50": 33,
+      "p75": 38,
+      "p90": 43,
+      "rateTop1Pct": 0,
+      "rateTop10Pct": 0,
+      "rateTop99Pct": 0
+    },
+    "ageCorrelationR": 0.343
+  },
+  "percentileCalibration": {
+    "reflexTopPct": {
+      "p10": 12,
+      "p25": 27,
+      "p50": 49,
+      "p75": 68,
+      "p90": 81,
+      "rateTop1Pct": 1.8,
+      "rateTop10Pct": 9.09,
+      "rateTop99Pct": 0.05
+    },
+    "colorTopPct": {
+      "p10": 12,
+      "p25": 32,
+      "p50": 48,
+      "p75": 65,
+      "p90": 90,
+      "rateTop1Pct": 0.61,
+      "rateTop10Pct": 5.62,
+      "rateTop99Pct": 1.84
+    },
+    "memoryTopPct": {
+      "p10": 7,
+      "p25": 16,
+      "p50": 50,
+      "p75": 69,
+      "p90": 84,
+      "rateTop1Pct": 1.44,
+      "rateTop10Pct": 12.09,
+      "rateTop99Pct": 3.37
+    },
+    "overallTopPct": {
+      "p10": 11,
+      "p25": 25,
+      "p50": 47,
+      "p75": 70,
+      "p90": 85,
+      "rateTop1Pct": 0.96,
+      "rateTop10Pct": 9.28,
+      "rateTop99Pct": 0.42
+    }
+  },
+  "archetypeSharePct": {
+    "balanced_tactician": 31.6,
+    "matrix_architect": 23,
+    "reflex_sprinter": 19.7,
+    "chromatic_hawk": 19.5,
+    "apex_sensor": 6.2
+  },
+  "spotChecks": {
+    "cautious_520ms_de4_span6": {
+      "brainAge": 39,
+      "percentile": 29,
+      "topPercent": 71,
+      "archetypeKey": "balanced_tactician",
+      "refreshHz": 60,
+      "colorUnresolved": false,
+      "metrics": {
+        "reactionMs": 520,
+        "calibratedRt": 512,
+        "bestDeltaE": 4,
+        "memorySpan": 6
+      },
+      "scores": {
+        "reaction": 15,
+        "color": 52,
+        "memory": 50
+      },
+      "bars": {
+        "reaction": "🟩⬛⬛⬛⬛",
+        "color": "🟩🟩🟩⬛⬛",
+        "memory": "🟩🟩🟩⬛⬛"
+      }
+    },
+    "average_420ms_de3_1_span7": {
+      "brainAge": 30,
+      "percentile": 67,
+      "topPercent": 33,
+      "archetypeKey": "balanced_tactician",
+      "refreshHz": 60,
+      "colorUnresolved": false,
+      "metrics": {
+        "reactionMs": 420,
+        "calibratedRt": 412,
+        "bestDeltaE": 3.1,
+        "memorySpan": 7
+      },
+      "scores": {
+        "reaction": 52,
+        "color": 68,
+        "memory": 69
+      },
+      "bars": {
+        "reaction": "🟩🟩🟩⬛⬛",
+        "color": "🟩🟩🟩⬛⬛",
+        "memory": "🟩🟩🟩⬛⬛"
+      }
+    },
+    "strong_330ms_de2_0_span9": {
+      "brainAge": 18,
+      "percentile": 97,
+      "topPercent": 3,
+      "archetypeKey": "apex_sensor",
+      "refreshHz": 120,
+      "colorUnresolved": false,
+      "metrics": {
+        "reactionMs": 330,
+        "calibratedRt": 326,
+        "bestDeltaE": 2,
+        "memorySpan": 9
+      },
+      "scores": {
+        "reaction": 92,
+        "color": 88,
+        "memory": 93
+      },
+      "bars": {
+        "reaction": "🟩🟩🟩🟩🟩",
+        "color": "🟩🟩🟩🟩⬛",
+        "memory": "🟩🟩🟩🟩🟩"
+      }
+    },
+    "god_275ms_de1_0_span12": {
+      "brainAge": 18,
+      "percentile": 99,
+      "topPercent": 1,
+      "archetypeKey": "apex_sensor",
+      "refreshHz": 120,
+      "colorUnresolved": false,
+      "metrics": {
+        "reactionMs": 275,
+        "calibratedRt": 271,
+        "bestDeltaE": 1,
+        "memorySpan": 12
+      },
+      "scores": {
+        "reaction": 99,
+        "color": 99,
+        "memory": 99
+      },
+      "bars": {
+        "reaction": "🟩🟩🟩🟩🟩",
+        "color": "🟩🟩🟩🟩🟩",
+        "memory": "🟩🟩🟩🟩🟩"
+      }
+    }
+  }
+}

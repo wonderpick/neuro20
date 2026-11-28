@@ -71,6 +71,9 @@ const state = {
     r3Picked: new Set(),
     r3Phase: 'idle', // watch | mask | recall | done
     r3Timers: [],
+    r3CountdownRaf: null,
+    r3DeadlineAt: 0,
+    r3DurationMs: 6000,
     noiseRaf: null,
     // FX / Result
     ageAnimRaf: null,
@@ -328,6 +331,7 @@ function clearTimers({ keepFx = false } = {}) {
     if (state.r2CountdownRaf) { cancelAnimationFrame(state.r2CountdownRaf); state.r2CountdownRaf = null; }
     for (const id of state.r3Timers) clearTimeout(id);
     state.r3Timers = [];
+    if (state.r3CountdownRaf) { cancelAnimationFrame(state.r3CountdownRaf); state.r3CountdownRaf = null; }
     if (state.noiseRaf) { cancelAnimationFrame(state.noiseRaf); state.noiseRaf = null; }
     if (state.ageAnimRaf) { cancelAnimationFrame(state.ageAnimRaf); state.ageAnimRaf = null; }
     if (!keepFx) clearFxCanvas();
@@ -644,8 +648,59 @@ function startRound3() {
     runMemoryLevel();
 }
 
+function startMemoryCountdown(recallSec) {
+    if (state.r3CountdownRaf) { cancelAnimationFrame(state.r3CountdownRaf); state.r3CountdownRaf = null; }
+    state.r3DurationMs = recallSec * 1000;
+    state.r3DeadlineAt = performance.now() + state.r3DurationMs;
+    const fill = $('r3TimerFill');
+    fill.classList.remove('danger');
+    fill.style.width = '100%';
+
+    const tick = (now) => {
+        if (state.r3Phase !== 'recall' || !$('screenR3').classList.contains('active')) {
+            state.r3CountdownRaf = null;
+            return;
+        }
+        const rem = Math.max(0, state.r3DeadlineAt - now);
+        const pct = (rem / state.r3DurationMs) * 100;
+        fill.style.width = `${pct.toFixed(1)}%`;
+        fill.classList.toggle('danger', rem < 2000);
+        if (rem <= 0) {
+            state.r3CountdownRaf = null;
+            handleMemFail(true, null);
+            return;
+        }
+        state.r3CountdownRaf = requestAnimationFrame(tick);
+    };
+    state.r3CountdownRaf = requestAnimationFrame(tick);
+}
+
+function handleMemFail(isTimeout = false, wrongCellEl = null) {
+    if (state.r3Phase !== 'recall' || !$('screenR3').classList.contains('active')) return;
+    if (state.r3CountdownRaf) { cancelAnimationFrame(state.r3CountdownRaf); state.r3CountdownRaf = null; }
+    state.r3Phase = 'done';
+    if (wrongCellEl) wrongCellEl.classList.add('wrong');
+    const cells = $('memGrid').querySelectorAll('.mem-cell');
+    for (const targetIdx of state.r3TargetSet) {
+        if (!state.r3Picked.has(targetIdx) && cells[targetIdx]) {
+            cells[targetIdx].classList.add('missed-reveal');
+        }
+    }
+    const t = getT();
+    $('memStatus').textContent = isTimeout
+        ? fmt(t.r3Timeout, { n: state.r3MaxSpan })
+        : fmt(t.r3Fail, { n: state.r3MaxSpan });
+    playTone(195, 0.14, 'sawtooth', 0.07);
+    const tEnd = setTimeout(() => {
+        if (!$('screenR3').classList.contains('active')) return;
+        finishAllRounds();
+    }, 820);
+    state.r3Timers.push(tEnd);
+}
+
 function runMemoryLevel() {
     if (!$('screenR3').classList.contains('active')) return;
+    if (state.r3CountdownRaf) { cancelAnimationFrame(state.r3CountdownRaf); state.r3CountdownRaf = null; }
     const t = getT();
     const cfg = MEMORY_LEVELS[state.r3Idx];
     const totalCells = cfg.gridSize * cfg.gridSize;
@@ -662,6 +717,9 @@ function runMemoryLevel() {
     $('r3Count').textContent = `${cfg.span} ${t.m3Unit}`;
     $('memStatus').textContent = fmt(t.r3Watch, { n: cfg.span });
     $('memMask').classList.add('hidden');
+    const r3Fill = $('r3TimerFill');
+    r3Fill.classList.remove('danger');
+    r3Fill.style.width = '100%';
     updateStageBar(3, (state.r3Idx / MEMORY_LEVELS.length) * 100);
 
     const grid = $('memGrid');
@@ -697,6 +755,7 @@ function runMemoryLevel() {
             $('memMask').classList.add('hidden');
             $('memStatus').textContent = fmt(t.r3Recall, { left: cfg.span });
             playTone(680, 0.04, 'triangle', 0.045);
+            startMemoryCountdown(cfg.recallSec);
         }, 280);
         state.r3Timers.push(t2);
     }, cfg.showMs);
@@ -717,6 +776,7 @@ function onMemCellPick(idx, cellEl) {
 
         const left = state.r3TargetSet.size - state.r3Picked.size;
         if (left === 0) {
+            if (state.r3CountdownRaf) { cancelAnimationFrame(state.r3CountdownRaf); state.r3CountdownRaf = null; }
             state.r3MaxSpan = state.r3TargetSet.size;
             state.r3ClearedLevel = state.r3Idx + 1;
             state.r3Phase = 'done';
@@ -732,21 +792,7 @@ function onMemCellPick(idx, cellEl) {
             $('memStatus').textContent = fmt(t.r3Recall, { left });
         }
     } else {
-        cellEl.classList.add('wrong');
-        state.r3Phase = 'done';
-        const cells = $('memGrid').querySelectorAll('.mem-cell');
-        for (const targetIdx of state.r3TargetSet) {
-            if (!state.r3Picked.has(targetIdx) && cells[targetIdx]) {
-                cells[targetIdx].classList.add('missed-reveal');
-            }
-        }
-        $('memStatus').textContent = fmt(t.r3Fail, { n: state.r3MaxSpan });
-        playTone(195, 0.14, 'sawtooth', 0.07);
-        const tEnd = setTimeout(() => {
-            if (!$('screenR3').classList.contains('active')) return;
-            finishAllRounds();
-        }, 820);
-        state.r3Timers.push(tEnd);
+        handleMemFail(false, cellEl);
     }
 }
 

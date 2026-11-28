@@ -157,15 +157,24 @@ test('N20-08 (v3.0 Progression): 12 escalating color levels (3x3->8x8, ΔE 16->1
 });
 
 
-test('N20-09 (User Playtest Ratchet): Go/No-Go color discrimination RT uses realistic ~365ms median (never Top 99% at 330ms) & 1..7 uniform decoy range', () => {
-    const fastHuman = evaluatePerformance({ reactionMs: 300, bestDeltaE: 4.0, memorySpan: 6, refreshHz: 60 });
-    const avgHuman = evaluatePerformance({ reactionMs: 365, bestDeltaE: 4.8, memorySpan: 5, refreshHz: 60 });
-    const fastTopRt = 100 - fastHuman.scores.reaction;
-    const avgTopRt = 100 - avgHuman.scores.reaction;
-    assert.ok(fastTopRt <= 20, `300ms Go/No-Go should be Top <= 20%, got Top ${fastTopRt}%`);
-    assert.ok(avgTopRt >= 40 && avgTopRt <= 60, `365ms Go/No-Go should be near median (40–60%), got Top ${avgTopRt}%`);
+test('N20-09 (100K Monte-Carlo Balance Ratchet): Shifted Log-Normal Go/No-Go RT, Weber-Fechner log-ΔE, timed VPT memory & 1..7 uniform decoy range', () => {
+    const cautious = evaluatePerformance({ reactionMs: 520, bestDeltaE: 4.0, memorySpan: 6, refreshHz: 60 });
+    const avgHuman = evaluatePerformance({ reactionMs: 420, bestDeltaE: 4.1, memorySpan: 6, refreshHz: 60 });
+    const strongMem = evaluatePerformance({ reactionMs: 360, bestDeltaE: 2.5, memorySpan: 9, refreshHz: 120 });
+
+    // Cautious 520ms Go/No-Go must NEVER slam into Top 99% cliff
+    assert.ok(100 - cautious.scores.reaction <= 88, `520ms Go/No-Go should be <= Top 88%, got Top ${100 - cautious.scores.reaction}%`);
+    // 420ms Go/No-Go + ΔE 4.1 + 6 tiles should sit right near median (44..56%)
+    assert.ok(100 - avgHuman.scores.reaction >= 44 && 100 - avgHuman.scores.reaction <= 56);
+    assert.ok(100 - avgHuman.scores.color >= 44 && 100 - avgHuman.scores.color <= 56);
+    assert.ok(100 - avgHuman.scores.memory >= 44 && 100 - avgHuman.scores.memory <= 56);
+    // 9 tiles should be strong (Top 5..12%), NOT inflated Top 1%
+    const mem9Top = 100 - strongMem.scores.memory;
+    assert.ok(mem9Top >= 5 && mem9Top <= 12, `9 tiles should be Top 5..12%, got Top ${mem9Top}%`);
 
     const dir = path.dirname(fileURLToPath(import.meta.url));
     const appSrc = fs.readFileSync(path.join(dir, '..', 'src', 'app.js'), 'utf8');
+    const htmlSrc = fs.readFileSync(path.join(dir, '..', 'index.html'), 'utf8');
     assert.ok(appSrc.includes('minDecoys: 0, maxDecoys: 6'), 'Round 1 must allow true 1..7 random flash positions (0..6 decoys)');
+    assert.ok(htmlSrc.includes('id="r3TimerFill"') && appSrc.includes('startMemoryCountdown'), 'Round 3 must enforce recall countdown timer');
 });
