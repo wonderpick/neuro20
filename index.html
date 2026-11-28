@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Neuro20 — How Fast Is Your Brain?</title>
-  <meta name="description" content="3 escalating brain-speed challenges with live global ranking: random target-color reflex, 12-level CIEDE2000 shade hunter, and 10-level timed memory matrix." />
-  <meta property="og:title" content="Neuro20 — How Fast Is Your Brain?" />
-  <meta property="og:description" content="Random target-color reflex, 12-level shade hunter, and 10-level timed memory matrix with live global PC/Mobile ranking." />
+  <title>Neuro20 — How Old Is Your Brain?</title>
+  <meta name="description" content="3 fast games of color reflex, sharp eyes, and flash memory. Discover your brain age and challenge your friends!" />
+  <meta property="og:title" content="Neuro20 — How Old Is Your Brain?" />
+  <meta property="og:description" content="3 fast games of color reflex, sharp eyes, and flash memory. Can you beat your friends?" />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://wonderpick.github.io/neuro20/" />
-  <meta property="og:image" content="https://wonderpick.github.io/neuro20/assets/og-card.png" />
+  <meta property="og:image" content="https://wonderpick.github.io/neuro20/assets/og/og-en.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="https://wonderpick.github.io/neuro20/assets/og-card.png" />
+  <meta name="twitter:image" content="https://wonderpick.github.io/neuro20/assets/og/og-en.png" />
   <meta name="theme-color" content="#0A0A0D" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230A0A0D'/%3E%3Ccircle cx='32' cy='32' r='14' fill='%2300E599'/%3E%3C/svg%3E" />
 
@@ -19,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@700&display=swap" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -48,47 +50,51 @@
   </div>
 
   <main class="stage">
-    <!-- SCREEN 0: ULTRA-CLEAN LANDING -->
+    <!-- SCREEN 0: CONSUMER ARCADE LANDING (ALL 3 ICONS ALIVE!) -->
     <section id="screenLanding" class="screen active" aria-live="polite">
-      <div id="challengerBanner" class="challenger-pill hidden"></div>
+      <div id="challengerCard" class="challenger-card hidden">
+        <span id="challengerKicker" class="challenger-kicker">FRIEND CHALLENGE</span>
+        <strong id="challengerTitle" class="challenger-title">Your friend scored 21 yrs</strong>
+        <span id="challengerSub" class="challenger-sub">Beat their brain age in 3 quick rounds!</span>
+      </div>
+
       <div id="liveCountPill" class="live-count-pill hidden">
         <span class="live-pulse" aria-hidden="true"></span>
         <span id="liveCountText"></span>
       </div>
 
-      <h1 class="hero-title" data-i18n="heroTitle">How fast is your brain?</h1>
-      <p class="hero-sub" data-i18n="heroSub">Three escalating tests of color reflex, shade acuity, and memory.</p>
+      <h1 class="hero-title" data-i18n="heroTitle">How old is your brain?</h1>
+      <p class="hero-sub" data-i18n="heroSub">3 fast games of color reflex, sharp eyes, and flash memory.</p>
 
       <div class="steps-row" aria-hidden="true">
         <div class="step-item">
-          <span class="step-glyph glyph-reflex"></span>
-          <strong data-i18n="guide1Title">Target Color</strong>
+          <span class="step-glyph glyph-reflex"><span class="glyph-pulse"></span></span>
+          <strong data-i18n="guide1Title">Color Catch</strong>
           <small data-i18n="guide1Sub">5 blind rounds</small>
         </div>
         <div class="step-item">
-          <span class="step-glyph glyph-color"><i></i><i></i><i></i><i></i></span>
+          <span class="step-glyph glyph-color"><i class="gc-base"></i><i class="gc-odd"></i><i class="gc-base"></i><i class="gc-base"></i></span>
           <strong data-i18n="guide2Title">Odd Shade</strong>
           <small data-i18n="guide2Sub">12 levels</small>
         </div>
         <div class="step-item">
-          <span class="step-glyph glyph-mem"><i class="on"></i><i></i><i></i><i class="on"></i></span>
-          <strong data-i18n="guide3Title">Memory</strong>
+          <span class="step-glyph glyph-mem"><i class="gm-1"></i><i class="gm-2"></i><i class="gm-3"></i><i class="gm-4"></i></span>
+          <strong data-i18n="guide3Title">Flash Memory</strong>
           <small data-i18n="guide3Sub">10 levels</small>
         </div>
       </div>
 
-      <button id="startBtn" class="btn-primary" type="button" data-i18n="startBtn">Start Test</button>
-      <p class="footnote" data-i18n="heroMeta">No login · Works on phone &amp; PC · Live global rank</p>
+      <button id="startBtn" class="btn-primary btn-glow" type="button" data-i18n="startBtn">Start Challenge</button>
     </section>
 
-    <!-- SHARED PER-ROUND PRE-START BRIEFING -->
+    <!-- SHARED PER-ROUND PRE-START BRIEFING (LIVE ANIMATED DEMOS FOR ALL 3 GAMES) -->
     <section id="screenIntro" class="screen screen-center" aria-live="polite">
       <span id="introKicker" class="intro-kicker">ROUND 01 / 03</span>
       <div id="introVisual" class="intro-visual" aria-hidden="true"></div>
-      <h2 id="introTitle" class="intro-title">Catch BLUE</h2>
-      <p id="introDesc" class="intro-desc">Fake colors flash first. Tap only when BLUE appears!</p>
+      <h2 id="introTitle" class="intro-title">Catch BLUE!</h2>
+      <p id="introDesc" class="intro-desc">Fake colors try to trick you. Tap only when BLUE flashes!</p>
       <div id="introMeta" class="intro-meta"></div>
-      <button id="introGoBtn" class="btn-primary" type="button" data-i18n="roundStartBtn">Ready · Start</button>
+      <button id="introGoBtn" class="btn-primary" type="button" data-i18n="roundStartBtn">Ready · Go!</button>
     </section>
 
     <!-- SCREEN 1: ROUND 1 RANDOM TARGET-COLOR REFLEX -->
@@ -105,28 +111,30 @@
 
       <button id="reflexPad" class="reflex-pad state-wait" type="button">
         <span id="reflexRing" class="reflex-ring" aria-hidden="true"></span>
-        <span id="reflexFloat" class="reflex-float hidden" aria-hidden="true"></span>
         <span id="reflexLabel" class="reflex-label">WAIT</span>
         <span id="reflexHint" class="reflex-hint"></span>
       </button>
     </section>
 
-    <!-- SCREEN 2: ROUND 2 12-LEVEL MICRO SHADE HUNTER -->
+    <!-- SCREEN 2: ROUND 2 12-LEVEL ODD SHADE HUNTER (CONSUMER HUD, LIVE COMBO FX) -->
     <section id="screenR2" class="screen screen-play" aria-live="polite">
       <div class="hud-row">
         <div class="hud-left">
           <span id="r2Lv" class="hud-lv">LV. 1</span>
           <span id="r2Tier" class="tier-tag t-easy">EASY</span>
         </div>
-        <span id="r2De" class="hud-mono">ΔE 16.0</span>
+        <span id="r2Streak" class="streak-pill hidden">🔥 2 STREAK</span>
       </div>
       <div class="timer-track" aria-hidden="true"><div id="r2TimerFill" class="timer-fill"></div></div>
 
-      <div id="colorGrid" class="color-grid grid-3" role="grid"></div>
+      <div class="arena-wrap">
+        <div id="colorGrid" class="color-grid grid-3" role="grid"></div>
+        <span id="r2Pop" class="arena-pop hidden" aria-hidden="true"></span>
+      </div>
       <div id="colorStatus" class="play-status"></div>
     </section>
 
-    <!-- SCREEN 3: ROUND 3 10-LEVEL TIMED MEMORY MATRIX -->
+    <!-- SCREEN 3: ROUND 3 10-LEVEL TIMED MEMORY MATRIX (3D FLIP + WAVE CLEAR!) -->
     <section id="screenR3" class="screen screen-play" aria-live="polite">
       <div class="hud-row">
         <div class="hud-left">
@@ -142,26 +150,42 @@
         <div id="memMask" class="mem-mask hidden" aria-hidden="true">
           <canvas id="noiseCanvas" width="240" height="240"></canvas>
         </div>
+        <span id="r3Pop" class="arena-pop hidden" aria-hidden="true"></span>
       </div>
       <div id="memStatus" class="play-status"></div>
     </section>
 
-    <!-- SCREEN 4: AAA 3D HOLOGRAPHIC RESULT + LIVE GLOBAL RANK + 5-SNS SHARE -->
+    <!-- SCREEN 4: AAA 3D HOLOGRAPHIC RESULT + 1:1 VS DUEL + 5s VIRAL VIDEO + 5-LANG SHARE -->
     <section id="screenResult" class="screen screen-result" aria-live="polite">
-      <!-- 0.7s Cinematic Scan Overlay before card slam -->
+      <!-- 0.65s Opaque Cinematic Scan Overlay -->
       <div id="resScanOverlay" class="scan-overlay hidden" aria-hidden="true">
         <div class="scan-line"></div>
-        <span id="resScanLabel" class="scan-label" data-i18n="resScanLabel">ANALYZING NEURAL PROFILE...</span>
+        <span id="resScanLabel" class="scan-label" data-i18n="resScanLabel">CALCULATING YOUR BRAIN AGE...</span>
       </div>
 
-      <div id="duelBanner" class="duel-pill hidden"></div>
+      <!-- 1:1 Friend VS Battle Card (appears when playing from a friend's link!) -->
+      <div id="vsBattleCard" class="vs-card hidden">
+        <div class="vs-scores">
+          <div class="vs-side vs-me">
+            <span class="vs-tag" data-i18n="vsYou">YOU</span>
+            <strong id="vsMyAge">19</strong>
+          </div>
+          <span class="vs-bolt">VS</span>
+          <div class="vs-side vs-them">
+            <span class="vs-tag" data-i18n="vsFriend">FRIEND</span>
+            <strong id="vsFriendAge">21</strong>
+          </div>
+        </div>
+        <div id="vsVerdictTitle" class="vs-verdict-title">🔥 YOU CRUSHED IT!</div>
+        <div id="vsVerdictSub" class="vs-verdict-sub">Beat your friend by 2 yrs</div>
+      </div>
 
-      <!-- Interactive 3D Holographic Card -->
+      <!-- Interactive 3D Holographic Result Card (100% Consumer-Pure!) -->
       <div id="holoCard" class="holo-card">
         <div id="holoSheen" class="holo-sheen" aria-hidden="true"></div>
 
         <div class="res-head">
-          <span class="res-label" data-i18n="resLabel">BRAIN SPEED AGE</span>
+          <span class="res-label" data-i18n="resLabel">MY BRAIN AGE</span>
           <span id="resTierChip" class="tier-tag t-god">S+</span>
         </div>
 
@@ -172,48 +196,54 @@
 
         <div class="res-sub-pills">
           <span id="resTopBadge" class="sub-chip chip-mint">TOP 6%</span>
-          <span id="resArchBadge" class="sub-chip">Apex Sensor</span>
+          <span id="resArchBadge" class="sub-chip">Apex Mind</span>
         </div>
         <p id="resArchDesc" class="res-desc"></p>
 
-        <!-- Concise 1-line Live Global Rank -->
+        <!-- Clean Live World Rank (only when >= 500 live plays, zero dev calibration noise) -->
         <div id="liveRankLine" class="live-rank-line hidden"></div>
 
-        <!-- 3-Metric Breakdown -->
+        <!-- 3 Consumer-Pure Ability Bars -->
         <div class="res-stats">
           <div class="stat-line">
             <div class="stat-top">
               <span class="stat-name" data-i18n="m1Name">Color Reflex</span>
-              <span class="stat-vals"><strong id="resRtVal">310 ms</strong><em id="resRtPct" class="c-mint">TOP 9%</em></span>
+              <span class="stat-vals"><strong id="resRtVal">Lightning</strong><em id="resRtPct" class="c-mint">TOP 9%</em></span>
             </div>
             <div class="stat-bar"><i id="barRt" class="fill-mint"></i></div>
           </div>
           <div class="stat-line">
             <div class="stat-top">
-              <span class="stat-name" data-i18n="m2Name">Shade Acuity</span>
-              <span class="stat-vals"><strong id="resDeVal">LV.7 · ΔE 3.1</strong><em id="resDePct" class="c-violet">TOP 15%</em></span>
+              <span class="stat-name" data-i18n="m2Name">Color Vision</span>
+              <span class="stat-vals"><strong id="resDeVal">LV.7 · Hawk Eye</strong><em id="resDePct" class="c-violet">TOP 15%</em></span>
             </div>
             <div class="stat-bar"><i id="barDe" class="fill-violet"></i></div>
           </div>
           <div class="stat-line">
             <div class="stat-top">
               <span class="stat-name" data-i18n="m3Name">Flash Memory</span>
-              <span class="stat-vals"><strong id="resMemVal">LV.5 · 7 tiles</strong><em id="resMemPct" class="c-cyan">TOP 14%</em></span>
+              <span class="stat-vals"><strong id="resMemVal">LV.5 · Hyper Mind</strong><em id="resMemPct" class="c-cyan">TOP 14%</em></span>
             </div>
             <div class="stat-bar"><i id="barMem" class="fill-cyan"></i></div>
           </div>
         </div>
       </div>
 
-      <!-- Expandable Global & Device Detail Drawer -->
-      <details id="globalStatsDrawer" class="stats-drawer hidden">
-        <summary data-i18n="rankDetailToggle">Global &amp; Device Breakdown</summary>
-        <div class="stats-detail-grid" id="statsDetailBody"></div>
-      </details>
+      <!-- HERO VIRAL SHARE CTA: 5-Second 9:16 Reels / Story / TikTok MP4 Generator -->
+      <button id="openVideoBtn" class="btn-video-hero" type="button">
+        <span class="video-hero-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+        </span>
+        <span class="video-hero-copy">
+          <strong id="videoHeroTitle" data-i18n="btnVideoHero">Create 5s Viral Video</strong>
+          <small data-i18n="btnVideoSub">Auto 9:16 Reels · Story · TikTok</small>
+        </span>
+        <span class="video-hero-badge">9:16</span>
+      </button>
 
-      <!-- 5-SNS One-Tap Direct Link Share Dock -->
+      <!-- 5-SNS One-Tap Localized Challenge Share Dock -->
       <div class="sns-section">
-        <div class="sns-heading" data-i18n="shareHeading">1-Tap Challenge Share</div>
+        <div class="sns-heading" data-i18n="shareHeading">1-Tap Challenge Link</div>
         <div class="sns-dock">
           <button class="sns-btn" data-sns="x" type="button" aria-label="Share on X">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
@@ -233,7 +263,7 @@
           </button>
           <button class="sns-btn sns-btn-accent" data-sns="native" type="button" aria-label="Native App Share">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-            <span data-i18n="snsNative">Share App</span>
+            <span data-i18n="snsNative">More Apps</span>
           </button>
         </div>
       </div>
@@ -244,20 +274,38 @@
       </div>
       <div id="toastMsg" class="toast hidden" role="status"></div>
 
-      <p id="hwNote" class="hw-note"></p>
-
-      <!-- Citations-Only Footer Drawer -->
+      <!-- Subtle Citations-Only Footer Drawer -->
       <details class="method-drawer">
-        <summary data-i18n="methodTitle">References</summary>
+        <summary data-i18n="methodTitle">Scientific References</summary>
         <p id="methodBody" class="method-body"></p>
       </details>
     </section>
   </main>
 
+  <!-- LIVE 5-SECOND 9:16 VIRAL VIDEO STUDIO MODAL -->
+  <div id="videoModal" class="video-modal hidden" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
+    <div class="video-modal-sheet">
+      <div class="video-modal-head">
+        <strong id="videoModalTitle" data-i18n="videoModalTitle">Your 5s Result Reel</strong>
+        <button id="videoCloseX" class="bare-icon" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="video-canvas-frame">
+        <canvas id="videoPreviewCanvas" width="720" height="1280"></canvas>
+      </div>
+
+      <div id="videoStatus" class="video-status">Creating your 5s reel... 0%</div>
+      <div class="video-progress-track"><div id="videoProgressFill" class="video-progress-fill"></div></div>
+
+      <div class="video-modal-actions">
+        <button id="videoShareBtn" class="btn-primary btn-compact" type="button" disabled data-i18n="videoShareBtn">Share Video Now</button>
+        <button id="videoDownloadBtn" class="btn-subtle" type="button" disabled data-i18n="videoDownloadBtn">Save Video</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="footer">
-    <a href="https://x.com/shbg1004_" target="_blank" rel="noopener noreferrer" data-i18n="footerCredit">Built by BoGeun Kim · @shbg1004_</a>
-    <span>·</span>
-    <a href="https://github.com/wonderpick/neuro20" target="_blank" rel="noopener noreferrer">MIT</a>
+    <a href="https://x.com/shbg1004_" target="_blank" rel="noopener noreferrer" data-i18n="footerCredit">Neuro20 · @shbg1004_</a>
   </footer>
 
   <script type="module" src="./src/app.js"></script>

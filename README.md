@@ -1,20 +1,21 @@
-# Neuro20 — 20-Second Scientific Brain Speed Age Benchmark
+# Neuro20 — How Old Is Your Brain?
 
-Play live (zero login, 100% client-side): **https://wonderpick.github.io/neuro20/**
+**Play live**: https://wonderpick.github.io/neuro20/
 
-3 peer-reviewed psychophysics tests calibrated for modern phones and desktops in 20 seconds:
-1. **Simple Visual Reaction Time (SVRT, ms)** — `pointerdown` + `performance.now()` sub-ms timing with automatic display refresh-rate (`Hz`) detection, calibrated against *Woods et al. (2015, Frontiers in Human Neuroscience, n=1,469)* and *Der & Deary (2006, Psychology and Aging)*.
-2. **Perceptual Color Discrimination (CIEDE2000 ΔE₀₀ JND)** — Exact *Sharma, Wu & Dalal (2005)* CIEDE2000 formula calibrated in CIELAB across age-sensitive blue-yellow `S-(L+M)` and red-green `L-M` cone-opponent axes (*Knoblauch et al. 2001*; *Paramei & Oakley 2014*).
-3. **Visuospatial Working Memory Span (VPT)** — Progressive 4×4 matrix pattern recall (*Della Sala et al. 1999*) followed by a **280ms dynamic visual noise mask** to erase *Sperling (1960)* iconic retinal persistence.
+A fast, 3-round cognitive arcade challenge calibrated by real psychophysics and a 100,000-player Monte-Carlo balancing engine — wrapped in a 100% consumer-first experience across **5 languages (`EN · KO · JA · ES · ZH`)**.
 
-## Features
-- **Auto-detected Top 5 Languages**: English (`EN`), Korean (`KO`), Japanese (`JA`), Spanish (`ES`), Chinese (`ZH`) with instant switcher.
-- **Zero Backend / Zero Tracking**: Runs 100% locally in your browser; zero cookies, zero analytics, zero login.
-- **1-Click Viral Share**: Localized Wordle-style emoji summary, downloadable `1080×1350` PNG scorecard, and direct `?c=` friend-challenge duel URLs.
+## What Makes Neuro20 Different
+- **Round 1 — Target Color Catch**: 6 vivid random target colors per run, blind 1st–7th decoy flash timing, `0ms` CSS onset accuracy.
+- **Round 2 — Odd Shade Hunter**: 12 escalating stages (`3×3` → `8×8`) powered by exact **CIEDE2000** color calibration with live streak combos.
+- **Round 3 — Flash Memory**: 10 escalating timed stages (`3×3` → `6×6`, 3 → 12 tiles) with visual masking and 3D tile flips.
+- **5-Second 9:16 Viral Reels/Story Video Studio**: Generates a ready-to-share vertical MP4/WebM reveal clip right in the browser with scannable QR code (`$0` server cost).
+- **5-Language × 5-Tier Localized Share Cards**: Every shared link (`/en/s-plus/`, `/ko/s/`, `/ja/a/`, `/es/b/`, `/zh/c/`) renders a native-language, tier-matched social preview card and launches **1:1 Friend VS Battle Mode** in that exact language.
+- **Anonymous Live Global Ranking**: Powered by Cloudflare Workers + D1 (`zero PII`, automatic Bayesian transition to 100% real-user distribution as plays grow).
 
-## Local Test
+## Verification
 ```bash
-node --test test/science.test.mjs
+node --test test/science.test.mjs worker/test/worker.test.mjs
+node scripts/balance-engine.mjs
 ```
 
 ## License

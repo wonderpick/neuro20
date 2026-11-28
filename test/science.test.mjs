@@ -181,14 +181,14 @@ test('N20-09 (100K Monte-Carlo Balance Ratchet): Shifted Log-Normal Go/No-Go RT,
 
 
 import { encodeQrMatrix } from '../src/qr.js';
-import { buildSnsIntent } from '../src/telemetry.js';
+import { buildEmojiMeter, buildLocalizedShareUrl, buildSnsIntent, getTierMeta, TIER_SLUGS } from '../src/telemetry.js';
 import { TARGET_COLORS } from '../src/i18n.js';
 
 test('N20-10 (v4.0 QR + 5-SNS + 6-Hue Target): QR matrix valid, 5-SNS intents carry duel URL, and 6 target colors localized across all 5 languages', () => {
-    const duelUrl = 'https://wonderpick.github.io/neuro20/?c=22-310-3.1-8';
+    const duelUrl = 'https://wonderpick.github.io/neuro20/ko/s/?c=22-310-3.1-8';
     const qr = encodeQrMatrix(duelUrl);
-    assert.equal(qr.version, 3);
-    assert.equal(qr.size, 29);
+    assert.ok(qr.version >= 3 && qr.version <= 5, `Unexpected QR version ${qr.version}`);
+    assert.equal(qr.size, 17 + qr.version * 4);
     // Top-left 7x7 finder outer border must be solid dark
     for (let i = 0; i < 7; i++) {
         assert.equal(qr.matrix[0][i], true);
@@ -198,7 +198,7 @@ test('N20-10 (v4.0 QR + 5-SNS + 6-Hue Target): QR matrix valid, 5-SNS intents ca
     }
     // Center 3x3 finder core dark
     assert.equal(qr.matrix[3][3], true);
-    // Dark module (4*v + 9, 8) = (21, 8) must be true
+    // Dark module (4*v + 9, 8) must be true
     assert.equal(qr.matrix[qr.size - 8][8], true);
 
     // 5-SNS direct link intents all carry encoded duel URL
@@ -216,6 +216,63 @@ test('N20-10 (v4.0 QR + 5-SNS + 6-Hue Target): QR matrix valid, 5-SNS intents ca
     for (const lang of SUPPORTED_LANGS) {
         for (const c of TARGET_COLORS) {
             assert.ok(typeof I18N[lang].colors[c.key] === 'string' && I18N[lang].colors[c.key].length > 0, `Missing color ${c.key} in ${lang}`);
+        }
+    }
+});
+
+test('N20-11 (v5.0 Consumer-Pure UI + 5-Lang×5-Tier OG + Wordle Meter + 5s Video Engine Ratchet)', () => {
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const root = path.join(dir, '..');
+    const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const appSrc = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+    const cardSrc = fs.readFileSync(path.join(root, 'src', 'share-card.js'), 'utf8');
+    const videoSrc = fs.readFileSync(path.join(root, 'src', 'share-video.js'), 'utf8');
+
+    // 1. Consumer-pure UI: ZERO dev jargon (ΔE, ms, Hz, phone/PC auto-detect) in visible HTML/share-card/share-video
+    assert.equal(/ΔE|\b310 ms\b|\b60Hz\b|hwNote|globalStatsDrawer|Works on phone/.test(htmlSrc), false, 'index.html must be 100% consumer-pure');
+    assert.equal(/ΔE|\bm1Unit\b/.test(cardSrc), false, 'share-card.js must not show ΔE or ms');
+    assert.equal(/ΔE|\bm1Unit\b/.test(videoSrc), false, 'share-video.js must not show ΔE or ms');
+    assert.ok(appSrc.length < 30000, 'app.js stays lean and modular');
+    // L3 v5.0 Ratchets: Korean target colors end with 색 (valid batchim), QR cached 1x, tab-jump bounded, upfront MediaRecorder check
+    for (const c of TARGET_COLORS) {
+        assert.ok(I18N.ko.colors[c.key].endsWith('색'), `Korean color ${c.key} must end with 색 for grammatical particles`);
+    }
+    assert.ok(videoSrc.includes('createCachedQrCanvas') && videoSrc.includes('canRecordCanvasVideo') && videoSrc.includes('Math.min(50'), 'share-video.js must cache QR, bound frame delta, and check capture upfront');
+    for (const f of fs.readdirSync(path.join(root, 'src')).filter((n) => n.endsWith('.js'))) {
+        const lines = fs.readFileSync(path.join(root, 'src', f), 'utf8').split('\n').length;
+        assert.ok(lines <= 800, `src/${f} exceeds 800-line modularity limit (${lines} lines)`);
+    }
+
+    // 2. Wordle-style spoiler-free emoji meter works cleanly
+    assert.equal(buildEmojiMeter(100, '🟩'), '🟩🟩🟩🟩🟩');
+    assert.equal(buildEmojiMeter(58, '🟪'), '🟪🟪🟪⬜⬜');
+    assert.equal(buildEmojiMeter(5, '🟦'), '🟦⬜⬜⬜⬜');
+
+    // 3. Localized 5-lang × 5-tier share URLs + static OG HTML stubs + PNG cards all exist & match
+    assert.equal(getTierMeta(5).slug, 's-plus');
+    assert.equal(getTierMeta(20).slug, 's');
+    assert.equal(getTierMeta(40).slug, 'a');
+    assert.equal(getTierMeta(65).slug, 'b');
+    assert.equal(getTierMeta(85).slug, 'c');
+
+    const koUrl = buildLocalizedShareUrl({ lang: 'ko', topPercent: 6, token: '21-310-2.5-9' });
+    assert.equal(koUrl, 'https://wonderpick.github.io/neuro20/ko/s-plus/?c=21-310-2.5-9');
+    assert.equal(koUrl.includes('workers.dev') || koUrl.includes('apify'), false, 'Share URL must stay clean consumer domain');
+
+    for (const lang of SUPPORTED_LANGS) {
+        const baseHtml = path.join(root, lang, 'index.html');
+        const basePng = path.join(root, 'assets', 'og', `og-${lang}.png`);
+        assert.ok(fs.existsSync(baseHtml), `Missing base localized route ${baseHtml}`);
+        assert.ok(fs.existsSync(basePng) && fs.statSync(basePng).size > 5000, `Missing base OG PNG ${basePng}`);
+
+        for (const slug of TIER_SLUGS) {
+            const tierHtml = path.join(root, lang, slug, 'index.html');
+            const tierPng = path.join(root, 'assets', 'og', `og-${lang}-${slug}.png`);
+            assert.ok(fs.existsSync(tierHtml), `Missing localized tier route ${tierHtml}`);
+            assert.ok(fs.existsSync(tierPng) && fs.statSync(tierPng).size > 5000, `Missing tier OG PNG ${tierPng}`);
+            const stub = fs.readFileSync(tierHtml, 'utf8');
+            assert.ok(stub.includes(`og-${lang}-${slug}.png`), `${tierHtml} must point og:image to og-${lang}-${slug}.png`);
+            assert.ok(stub.includes(`?lang=${lang}`), `${tierHtml} must redirect with ?lang=${lang}`);
         }
     }
 });

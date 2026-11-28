@@ -1,9 +1,36 @@
 /**
- * Neuro20 v4.0 Global Anonymous Telemetry Client + 5-SNS One-Tap Direct Link Share
- * Zero PII, fail-open timeouts, and direct pre-filled share intents pointing back to ?c= duel links.
+ * Neuro20 v5.0 — Global Anonymous Telemetry, Localized 5-Lang × 5-Tier Share URLs & Wordle Emoji Grid
+ * - Zero PII, fail-open timeouts
+ * - Routes share links to clean static localized tier URLs: /neuro20/{lang}/{tier}/?c={token}
+ *   so KakaoTalk, LINE, X, Threads, WhatsApp, and LinkedIn render native-language tier OG thumbnails!
  */
-
 export const TELEMETRY_API_BASE = 'https://neuro20-telemetry.apify-factory-rapidapi-gateway.workers.dev';
+export const CANONICAL_BASE = 'https://wonderpick.github.io/neuro20';
+
+export const TIER_SLUGS = ['s-plus', 's', 'a', 'b', 'c'];
+
+export function getTierMeta(topPercent) {
+    if (topPercent <= 10) return { code: 'S+', slug: 's-plus', cls: 't-easy', accent: '#00E599', glow: '#22D3EE' };
+    if (topPercent <= 25) return { code: 'S', slug: 's', cls: 't-normal', accent: '#22D3EE', glow: '#00E599' };
+    if (topPercent <= 48) return { code: 'A', slug: 'a', cls: 't-god', accent: '#A855F7', glow: '#22D3EE' };
+    if (topPercent <= 72) return { code: 'B', slug: 'b', cls: 't-hard', accent: '#F59E0B', glow: '#F43F5E' };
+    return { code: 'C', slug: 'c', cls: 't-extreme', accent: '#F43F5E', glow: '#F59E0B' };
+}
+
+export function buildLocalizedShareUrl({ lang = 'en', topPercent = 50, token = '' }) {
+    const safeLang = ['en', 'ko', 'ja', 'es', 'zh'].includes(lang) ? lang : 'en';
+    const { slug } = getTierMeta(topPercent);
+    const suffix = token ? `?c=${encodeURIComponent(token)}` : '';
+    return `${CANONICAL_BASE}/${safeLang}/${slug}/${suffix}`;
+}
+
+/**
+ * Spoiler-free Wordle-style visual power grid (5 blocks per cognitive axis)
+ */
+export function buildEmojiMeter(pct, filledEmoji) {
+    const filled = Math.max(1, Math.min(5, Math.round((Number(pct) || 0) / 20)));
+    return filledEmoji.repeat(filled) + '⬜'.repeat(5 - filled);
+}
 
 export function detectDeviceType() {
     try {
@@ -57,8 +84,7 @@ export async function submitAnonymousRun(payload, timeoutMs = 4500) {
 }
 
 /**
- * Builds direct 1-tap SNS composer URLs with pre-filled duel text + clickable ?c= link.
- * Returns { mode: 'intent', url } or { mode: 'native' } for OS share sheet (KakaoTalk / DM / iMessage).
+ * Builds direct 1-tap SNS composer URLs with pre-filled localized duel text + localized OG URL.
  */
 export function buildSnsIntent(platform, { text, url, lang = 'en' }) {
     const fullText = `${text}\n${url}`;
@@ -72,7 +98,6 @@ export function buildSnsIntent(platform, { text, url, lang = 'en' }) {
         case 'threads':
             return { mode: 'intent', url: `https://www.threads.net/intent/post?text=${encFull}` };
         case 'messenger':
-            // Auto-optimize messaging giant by locale: LINE for KO/JA, WhatsApp for EN/ES/ZH
             if (lang === 'ko' || lang === 'ja') {
                 return { mode: 'intent', url: `https://line.me/R/msg/text/?${encFull}` };
             }
@@ -91,7 +116,6 @@ export async function triggerSnsShare(platform, { title, text, url, lang = 'en',
         window.open(intent.url, '_blank', 'noopener,noreferrer');
         return 'opened';
     }
-    // Mobile native share sheet passes clickable URL card directly to KakaoTalk / iMessage / DM
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
         try {
             await navigator.share({ title, text, url });
@@ -100,7 +124,6 @@ export async function triggerSnsShare(platform, { title, text, url, lang = 'en',
             if (err && err.name === 'AbortError') return 'cancelled';
         }
     }
-    // Desktop fallback: copy clean score + duel URL to clipboard
     const full = `${text}\n${url}`;
     try {
         await navigator.clipboard.writeText(full);
