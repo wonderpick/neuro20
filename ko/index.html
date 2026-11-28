@@ -26,7 +26,8 @@
     (function () {
       var q = new URLSearchParams(window.location.search);
       var c = q.get('c');
-      var dest = '../?lang=ko' + (c ? '&c=' + encodeURIComponent(c) : '');
+      var src = q.get('src');
+      var dest = '../?lang=ko' + (c ? '&c=' + encodeURIComponent(c) : '') + (src ? '&src=' + encodeURIComponent(src) : '');
       window.location.replace(dest);
     })();
   </script>

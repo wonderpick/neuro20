@@ -159,37 +159,36 @@ const A_AXIS_ANCHORS = [
 ];
 
 export const REFLEX_LEVELS = [
-    { level: 1,  tier: 'easy',    decoyMin: 470, decoyMax: 630, windowMs: 780 },
-    { level: 2,  tier: 'easy',    decoyMin: 440, decoyMax: 590, windowMs: 720 },
-    { level: 3,  tier: 'easy',    decoyMin: 410, decoyMax: 550, windowMs: 660 },
-    { level: 4,  tier: 'normal',  decoyMin: 380, decoyMax: 510, windowMs: 605 },
-    { level: 5,  tier: 'normal',  decoyMin: 352, decoyMax: 472, windowMs: 555 },
-    { level: 6,  tier: 'normal',  decoyMin: 326, decoyMax: 438, windowMs: 510 },
-    { level: 7,  tier: 'hard',    decoyMin: 302, decoyMax: 406, windowMs: 470 },
-    { level: 8,  tier: 'hard',    decoyMin: 280, decoyMax: 376, windowMs: 435 },
-    { level: 9,  tier: 'hard',    decoyMin: 260, decoyMax: 348, windowMs: 402 },
-    { level: 10, tier: 'extreme', decoyMin: 242, decoyMax: 322, windowMs: 372 },
-    { level: 11, tier: 'extreme', decoyMin: 224, decoyMax: 298, windowMs: 345 },
-    { level: 12, tier: 'extreme', decoyMin: 208, decoyMax: 276, windowMs: 320 },
-    { level: 13, tier: 'god',     decoyMin: 194, decoyMax: 256, windowMs: 296 },
-    { level: 14, tier: 'god',     decoyMin: 180, decoyMax: 238, windowMs: 274 },
-    { level: 15, tier: 'god',     decoyMin: 168, decoyMax: 222, windowMs: 255 },
+    { level: 1,  tier: 'easy',    decoyMin: 340, decoyMax: 460, windowMs: 560 },
+    { level: 2,  tier: 'easy',    decoyMin: 315, decoyMax: 425, windowMs: 515 },
+    { level: 3,  tier: 'easy',    decoyMin: 292, decoyMax: 392, windowMs: 472 },
+    { level: 4,  tier: 'normal',  decoyMin: 270, decoyMax: 362, windowMs: 432 },
+    { level: 5,  tier: 'normal',  decoyMin: 250, decoyMax: 334, windowMs: 396 },
+    { level: 6,  tier: 'normal',  decoyMin: 232, decoyMax: 308, windowMs: 362 },
+    { level: 7,  tier: 'hard',    decoyMin: 214, decoyMax: 284, windowMs: 332 },
+    { level: 8,  tier: 'hard',    decoyMin: 198, decoyMax: 262, windowMs: 304 },
+    { level: 9,  tier: 'hard',    decoyMin: 183, decoyMax: 242, windowMs: 278 },
+    { level: 10, tier: 'extreme', decoyMin: 168, decoyMax: 222, windowMs: 255 },
+    { level: 11, tier: 'extreme', decoyMin: 156, decoyMax: 206, windowMs: 236 },
+    { level: 12, tier: 'extreme', decoyMin: 145, decoyMax: 192, windowMs: 220 },
+    { level: 13, tier: 'god',     decoyMin: 136, decoyMax: 180, windowMs: 206 },
+    { level: 14, tier: 'god',     decoyMin: 128, decoyMax: 169, windowMs: 194 },
+    { level: 15, tier: 'god',     decoyMin: 120, decoyMax: 160, windowMs: 185 },
 ];
 
 /**
- * Compute representative effective reaction time (ms) from caught levels in 15-level Round 1.
+ * Compute representative effective reaction time (ms) from caught levels in high-speed 15-level Round 1.
  * Combines real median touch RT with a smooth uncaught-level adjustment calibrated so
- * LV.7–8 sits right at ~50% (matching Round 2 LV.7–8 and Round 3 LV.7–8!), while faster
- * real taps always beat slower taps at the same cleared level.
+ * faster real taps always beat slower taps at the same cleared level.
  */
-export function computeReflexReactionMs(trials, clearedLevel = trials.length, _failWindowMs = 700) {
+export function computeReflexReactionMs(trials, clearedLevel = trials.length, _failWindowMs = 560) {
     const valid = Array.isArray(trials) ? trials.filter((n) => Number.isFinite(n) && n >= 100) : [];
     const safeLv = clamp(Math.round(Number(clearedLevel) || 0), 0, REFLEX_LEVELS.length);
     if (valid.length === 0 || safeLv === 0) return 840;
     const rawMed = median(valid);
     const unreached = REFLEX_LEVELS.length - safeLv;
-    // Smooth 15-level curve: LV.15 -> +0ms, LV.12 -> +34ms, LV.10 -> +69ms, LV.8 -> +110ms, LV.7 -> +132ms, LV.1 -> +286ms
-    const missPenaltyMs = Math.round(Math.pow(unreached, 1.38) * 7.5);
+    // High-speed 15-level curve: LV.15 -> +0ms, LV.10 -> +83ms, LV.8 -> +132ms, LV.7 -> +159ms, LV.1 -> +343ms
+    const missPenaltyMs = Math.round(Math.pow(unreached, 1.38) * 9.0);
     return clamp(Math.round(rawMed + missPenaltyMs), 100, 1200);
 }
 
@@ -331,9 +330,9 @@ export function evaluatePerformance({ reactionMs, bestDeltaE, memorySpan, memory
     const hzBias = 500 / safeHz;
     const calibratedRt = Math.max(100, safeRt - hzBias);
 
-    // 1) Round 1 — Shifted Log-Normal 15-Level Passing-Color Effective RT (LV.7–8 ~ 462ms = TOP ~42–55%)
+    // 1) Round 1 — Shifted Log-Normal High-Speed 15-Level Passing-Color Effective RT (P50 ~ 515ms)
     const rtShifted = Math.max(25, calibratedRt - 150);
-    const zRt = clamp((Math.log(312) - Math.log(rtShifted)) / 0.34, -2.5, 2.5);
+    const zRt = clamp((Math.log(365) - Math.log(rtShifted)) / 0.285, -2.5, 2.5);
 
     // 2) Round 2 — Weber-Fechner log2(ΔE00) 15-Level Shade Hunter (LV.7–8 ~ ΔE 3.5 = TOP ~46–55%)
     const zColor = clamp((Math.log2(3.5) - Math.log2(safeDe)) / 0.85, -2.4, 2.4);
@@ -391,18 +390,41 @@ export function evaluatePerformance({ reactionMs, bestDeltaE, memorySpan, memory
     };
 }
 
-/** Compact, XSS-safe URL challenge codec: ?c=22-310-3.1-8 */
-export function encodeChallenge(result) {
+/** Compact, XSS-safe URL challenge codec: supports legacy 4-part (?c=22-310-3.1-8) and v7 8-part (?c=22-310-3.1-8-14-9-9-8) */
+export function encodeChallenge(result, levels = null) {
     const a = clamp(Math.round(result.brainAge), 18, 72);
     const rt = clamp(Math.round(result.metrics.reactionMs), 100, 999);
     const de = clamp(Number(result.metrics.bestDeltaE), 0.8, 20).toFixed(1);
     const sp = clamp(Math.round(result.metrics.memorySpan), 0, 17);
+    if (levels && typeof levels === 'object') {
+        const top = clamp(Math.round(result.topPercent || 50), 1, 99);
+        const r1 = clamp(Math.round(Number(levels.r1Lv) || 0), 0, 15);
+        const r2 = clamp(Math.round(Number(levels.r2Lv) || 0), 0, 15);
+        const r3 = clamp(Math.round(Number(levels.r3Lv) || 0), 0, 15);
+        return `${a}-${rt}-${de}-${sp}-${top}-${r1}-${r2}-${r3}`;
+    }
     return `${a}-${rt}-${de}-${sp}`;
 }
 
 export function decodeChallenge(param) {
     if (typeof param !== 'string') return null;
-    const m = param.trim().match(/^(\d{2})-(\d{3})-(\d{1,2}(?:\.\d)?)-(\d{1,2})$/);
+    const s = param.trim();
+    const m8 = s.match(/^(\d{2})-(\d{3})-(\d{1,2}(?:\.\d)?)-(\d{1,2})-(\d{1,2})-(\d{1,2})-(\d{1,2})-(\d{1,2})$/);
+    if (m8) {
+        const brainAge = Number(m8[1]);
+        const reactionMs = Number(m8[2]);
+        const bestDeltaE = Number(m8[3]);
+        const memorySpan = Number(m8[4]);
+        const topPercent = Number(m8[5]);
+        const r1Lv = Number(m8[6]);
+        const r2Lv = Number(m8[7]);
+        const r3Lv = Number(m8[8]);
+        if (brainAge < 18 || brainAge > 72 || reactionMs < 100 || reactionMs > 999 || bestDeltaE < 0.8 || bestDeltaE > 20 || memorySpan > 17 || topPercent < 1 || topPercent > 99 || r1Lv > 15 || r2Lv > 15 || r3Lv > 15) {
+            return null;
+        }
+        return { brainAge, reactionMs, bestDeltaE, memorySpan, topPercent, r1Lv, r2Lv, r3Lv };
+    }
+    const m = s.match(/^(\d{2})-(\d{3})-(\d{1,2}(?:\.\d)?)-(\d{1,2})$/);
     if (!m) return null;
     const brainAge = Number(m[1]);
     const reactionMs = Number(m[2]);

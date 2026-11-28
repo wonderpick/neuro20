@@ -8,6 +8,7 @@
 import { fmt, I18N, pickConsumerGrade } from './i18n.js';
 import { drawQrToCanvas } from './qr.js';
 import { getTierMeta } from './telemetry.js';
+import { drawVsReelFrame } from './vs-canvas.js';
 
 export const REEL_W = 800;
 export const REEL_H = 1000;
@@ -402,7 +403,7 @@ export function drawReelFrame(ctx, elapsedMs, opts) {
     ctx.restore();
 }
 
-export function recordShareVideo({ canvasEl, mirrorCanvasEl = null, result, lang, duelUrl, r1Lv = 0, colorLv = 0, memLv = 0, liveRankLine = '', onProgress = null }) {
+export function recordShareVideo({ canvasEl, mirrorCanvasEl = null, result, vs = null, lang, duelUrl, r1Lv = 0, colorLv = 0, memLv = 0, liveRankLine = '', onProgress = null }) {
     canvasEl.width = REEL_W;
     canvasEl.height = REEL_H;
     const ctx = canvasEl.getContext('2d');
@@ -413,9 +414,12 @@ export function recordShareVideo({ canvasEl, mirrorCanvasEl = null, result, lang
     }
 
     const tier = getTierMeta(result.topPercent);
-    const particles = createExplosiveParticles(tier.accent, tier.glow);
+    const pAccent = vs ? (vs.kind === 'win' ? '#00E599' : (vs.kind === 'lose' ? '#F43F5E' : '#22D3EE')) : tier.accent;
+    const pGlow = vs ? (vs.kind === 'win' ? '#22D3EE' : (vs.kind === 'lose' ? '#F59E0B' : '#A855F7')) : tier.glow;
+    const particles = createExplosiveParticles(pAccent, pGlow);
     const qrCanvas = createCachedQrCanvas(duelUrl);
-    const opts = { result, lang, duelUrl, r1Lv, colorLv, memLv, liveRankLine, particles, qrCanvas };
+    const opts = { result, vs, lang, duelUrl, r1Lv, colorLv, memLv, liveRankLine, particles, qrCanvas };
+    const drawFrame = (c, ms) => (vs ? drawVsReelFrame(c, ms, opts) : drawReelFrame(c, ms, opts));
 
     const mimes = getSupportedVideoMimes();
     let cancelled = false;
@@ -478,7 +482,7 @@ export function recordShareVideo({ canvasEl, mirrorCanvasEl = null, result, lang
             prevNow = now;
             elapsed += dt;
 
-            drawReelFrame(ctx, elapsed, opts);
+            drawFrame(ctx, elapsed);
             if (mCtx) mCtx.drawImage(canvasEl, 0, 0);
             if (typeof onProgress === 'function') {
                 onProgress(Math.min(100, Math.round((elapsed / REEL_DURATION_MS) * 100)));
@@ -486,7 +490,7 @@ export function recordShareVideo({ canvasEl, mirrorCanvasEl = null, result, lang
             if (elapsed < REEL_DURATION_MS) {
                 rafId = requestAnimationFrame(step);
             } else {
-                drawReelFrame(ctx, REEL_DURATION_MS, opts);
+                drawFrame(ctx, REEL_DURATION_MS);
                 if (mCtx) mCtx.drawImage(canvasEl, 0, 0);
                 if (typeof onProgress === 'function') onProgress(100);
                 if (recorder && activeMime && recorder.state !== 'inactive') {

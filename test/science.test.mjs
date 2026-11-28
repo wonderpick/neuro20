@@ -154,17 +154,17 @@ test('N20-08 (v6.6 Unified 15-Level Parity): All 3 games scale LV.1->15 with ali
         assert.ok(cur.span > prev.span || cur.gridSize > prev.gridSize || cur.showMs < prev.showMs, `Memory LV.${i + 1} must strictly increase difficulty`);
     }
 
-    // Cross-round parity check: LV.8 across all 3 games lands in the same ~40..50% band!
-    const midAll8 = evaluatePerformance({
-        reactionMs: computeReflexReactionMs(Array(8).fill(330), 8),
+    // Cross-round parity check: realistic midpoint levels (high-speed R1 LV.6 @ 305ms, R2 LV.8, R3 LV.8) sit near ~42..55%!
+    const midAll = evaluatePerformance({
+        reactionMs: computeReflexReactionMs(Array(6).fill(305), 6),
         bestDeltaE: COLOR_LEVELS[7].targetDeltaE,
         memorySpan: MEMORY_LEVELS[7].span,
         memoryLevel: 8,
         refreshHz: 60,
     });
     for (const key of ['reaction', 'color', 'memory']) {
-        const top = 100 - midAll8.scores[key];
-        assert.ok(top >= 38 && top <= 52, `LV.8 ${key} should sit near 45% (got TOP ${top}%)`);
+        const top = 100 - midAll.scores[key];
+        assert.ok(top >= 38 && top <= 56, `Midpoint ${key} should sit near ~45-50% (got TOP ${top}%)`);
     }
 
     // Codec round-trips new max span (11) and ΔE 0.9 cleanly
@@ -177,7 +177,7 @@ test('N20-08 (v6.6 Unified 15-Level Parity): All 3 games scale LV.1->15 with ali
 
 test('N20-09 (100K Monte-Carlo Balance Ratchet): Unified 15-Level RT/Color/Memory midpoints & 1..7 uniform decoy range', () => {
     const cautious = evaluatePerformance({ reactionMs: 540, bestDeltaE: 5.0, memorySpan: 5, memoryLevel: 5, refreshHz: 60 });
-    const avgHuman = evaluatePerformance({ reactionMs: 462, bestDeltaE: 3.5, memorySpan: 7, memoryLevel: 7.5, refreshHz: 60 });
+    const avgHuman = evaluatePerformance({ reactionMs: 520, bestDeltaE: 3.5, memorySpan: 7, memoryLevel: 7.5, refreshHz: 60 });
     const strongMem = evaluatePerformance({ reactionMs: 320, bestDeltaE: 1.7, memorySpan: 9, memoryLevel: 12, refreshHz: 120 });
 
     // Cautious 540ms effective RT must NEVER slam into Top 99% cliff
@@ -335,4 +335,34 @@ test('N20-12 (v6.5 Passing-Color 15-Level Round 1 + Visual Intros): Monotonic sp
         assert.ok(I18N[lang].intro1Sub && I18N[lang].intro2Sub && I18N[lang].intro3Sub, `Missing intro subtitles in ${lang}`);
         assert.ok(I18N[lang].r1Missed && I18N[lang].r1AllClear, `Missing Round 1 pass/clear strings in ${lang}`);
     }
+});
+
+test('N20-13 (v7.0 High-Speed R1 + Full-Screen VS Duel + Same-Community Victory Prompt): LV.10=255ms, 8-part codec, ?src= routing & VS canvas', () => {
+    assert.equal(REFLEX_LEVELS[9].windowMs, 255, 'New LV.10 must match former LV.15 speed (255ms)');
+    assert.equal(REFLEX_LEVELS[14].windowMs, 185, 'New LV.15 must push to 185ms godspeed');
+
+    // 8-part VS challenge codec carries full opponent breakdown while preserving 4-part legacy links
+    const res = evaluatePerformance({ reactionMs: 360, bestDeltaE: 2.1, memorySpan: 8, memoryLevel: 10, refreshHz: 120 });
+    const v7Tok = encodeChallenge(res, { r1Lv: 10, r2Lv: 10, r3Lv: 10 });
+    const v7Dec = decodeChallenge(v7Tok);
+    assert.equal(v7Dec.topPercent, res.topPercent);
+    assert.equal(v7Dec.r1Lv, 10);
+    assert.equal(v7Dec.r2Lv, 10);
+    assert.equal(v7Dec.r3Lv, 10);
+    assert.equal(decodeChallenge('22-310-3.1-8-999-1-1-1'), null);
+
+    // Channel-aware share URL preserves ?src=
+    const kakaoUrl = buildLocalizedShareUrl({ lang: 'ko', brainAge: 28, token: v7Tok, src: 'kakao' });
+    assert.ok(kakaoUrl.includes('&src=kakao'), 'Share URL must preserve ?src= community tag');
+
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const root = path.join(dir, '..');
+    const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    const resUiSrc = fs.readFileSync(path.join(root, 'src', 'result-ui.js'), 'utf8');
+    const vsSrc = fs.readFileSync(path.join(root, 'src', 'vs-canvas.js'), 'utf8');
+    const stubSample = fs.readFileSync(path.join(root, 'ko', '28', 'index.html'), 'utf8');
+    assert.ok(htmlSrc.includes('id="vsWinPrompt"') && htmlSrc.includes('id="vsWinSendBtn"'), 'Victory return prompt must exist in index.html');
+    assert.ok(resUiSrc.includes('resolveReturnChannel') && resUiSrc.includes('btn-rematch'), 'result-ui.js must route victory replies back to origin channel');
+    assert.ok(vsSrc.includes('drawVsReelFrame'), 'vs-canvas.js must export full-screen VS battle card renderer');
+    assert.ok(stubSample.includes("q.get('src')"), 'Redirect stubs must forward ?src= parameter');
 });

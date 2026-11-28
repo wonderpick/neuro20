@@ -152,7 +152,10 @@ export function createUiShell({ state, getT, getTargetColorName, updateR1TargetP
         if (isKo) preloadKakaoSdk();
 
         if (state.challenger) {
-            $('challengerPillText').textContent = fmt(t.challengerPill, { age: state.challenger.brainAge });
+            const pillTxt = Number.isFinite(state.challenger.topPercent)
+                ? fmt(t.challengerPillTop, { top: state.challenger.topPercent, age: state.challenger.brainAge })
+                : fmt(t.challengerPill, { age: state.challenger.brainAge });
+            $('challengerPillText').textContent = pillTxt;
             $('challengerPill').classList.remove('hidden');
         } else {
             $('challengerPill').classList.add('hidden');

@@ -39,6 +39,7 @@ const state = {
     device: detectDeviceType(),
     refreshHz: 60,
     challenger: null,
+    challengerSrc: '',
     globalStats: null,
     liveRunStats: null,
     toastTimer: null,
@@ -618,6 +619,8 @@ function init() {
     const forcedLang = (params.get('lang') || '').trim().toLowerCase();
     if (SUPPORTED_LANGS.includes(forcedLang)) state.lang = forcedLang;
     if (params.has('c')) state.challenger = decodeChallenge(params.get('c'));
+    const rawSrc = (params.get('src') || '').trim().toLowerCase();
+    if (['kakao', 'x', 'threads', 'line', 'wa', 'copy'].includes(rawSrc)) state.challengerSrc = rawSrc;
 
     ui.applyI18n();
     resultCtrl.bindResultListeners();
@@ -635,6 +638,7 @@ function init() {
     });
     $('dismissChallengerBtn').addEventListener('click', () => {
         state.challenger = null;
+        state.challengerSrc = '';
         ui.applyI18n();
     });
     $('startBtn').addEventListener('click', () => {

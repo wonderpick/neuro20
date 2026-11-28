@@ -1063,6 +1063,69 @@ body {
   object-fit: contain;
 }
 
+/* POST-VICTORY 1-SHOT SAME-COMMUNITY RETURN PROMPT */
+.vs-win-prompt {
+  margin-bottom: 12px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(0, 229, 153, 0.2), rgba(34, 211, 238, 0.14));
+  border: 1.5px solid rgba(0, 229, 153, 0.6);
+  box-shadow: 0 12px 32px rgba(0, 229, 153, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.vs-win-prompt-text {
+  font-size: 14px;
+  font-weight: 800;
+  color: #FFFFFF;
+  text-align: center;
+  line-height: 1.38;
+  word-break: keep-all;
+}
+
+.vs-win-prompt-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.btn-vs-send {
+  border: none;
+  border-radius: 12px;
+  padding: 12px 16px;
+  background: var(--mint);
+  color: #05130D;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.14s ease;
+}
+.btn-vs-send:hover { filter: brightness(1.08); }
+.btn-vs-send:active { transform: scale(0.97); }
+
+.btn-vs-close {
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn-vs-close:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.12); }
+
+.btn-rematch {
+  background: linear-gradient(135deg, #F43F5E, #F59E0B) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 10px 26px rgba(244, 63, 94, 0.34);
+}
+
 /* CLEAN 1-ROW 5-BUTTON SNS SHARE DOCK */
 .sns-dock {
   display: grid;

@@ -50,6 +50,16 @@ function savePersonalBest(age) {
 
 export function createResultController({ state, getT, showScreen, clearTimers, renderLiveCounter }) {
     const fallbackVideoCache = new Map();
+    let winPromptTimer = null;
+
+    function clearWinPromptTimer() {
+        if (winPromptTimer) {
+            clearTimeout(winPromptTimer);
+            winPromptTimer = null;
+        }
+        const promptEl = $('vsWinPrompt');
+        if (promptEl) promptEl.classList.add('hidden');
+    }
 
     function ensureFallbackPreloaded(lang) {
         if (fallbackVideoCache.has(lang)) return fallbackVideoCache.get(lang);
@@ -79,31 +89,76 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
 
     function getVsOutcome(res) {
         if (!state.challenger) return null;
+        const ch = state.challenger;
+        const theirEval = evaluatePerformance({
+            reactionMs: ch.reactionMs,
+            bestDeltaE: ch.bestDeltaE,
+            memorySpan: ch.memorySpan,
+            memoryLevel: Number.isFinite(ch.r3Lv) ? ch.r3Lv : null,
+            refreshHz: 60,
+        });
+        const myTop = getEffectiveTop(res);
+        const theirTop = Number.isFinite(ch.topPercent) ? ch.topPercent : theirEval.topPercent;
         const mine = res.brainAge;
-        const theirs = state.challenger.brainAge;
+        const theirs = ch.brainAge;
         const diff = Math.abs(theirs - mine);
-        if (mine < theirs) return { kind: 'win', mine, theirs, diff };
-        if (mine > theirs) return { kind: 'lose', mine, theirs, diff };
-        return { kind: 'tie', mine, theirs, diff: 0 };
+        let roundWins = 0;
+        if (res.scores.reaction > theirEval.scores.reaction) roundWins++;
+        if (res.scores.color > theirEval.scores.color) roundWins++;
+        if (res.scores.memory > theirEval.scores.memory) roundWins++;
+
+        let kind = 'tie';
+        if (myTop < theirTop) kind = 'win';
+        else if (myTop > theirTop) kind = 'lose';
+        else if (mine < theirs) kind = 'win';
+        else if (mine > theirs) kind = 'lose';
+        else if (roundWins >= 2) kind = 'win';
+        else if (roundWins === 0) kind = 'lose';
+
+        return {
+            kind,
+            mine,
+            theirs,
+            diff,
+            myTop,
+            theirTop,
+            roundWins,
+            myScores: res.scores,
+            theirScores: theirEval.scores,
+            myLvs: { r1: state.r1ClearedLevel, r2: state.r2ClearedLevel, r3: state.r3ClearedLevel },
+            theirLvs: { r1: ch.r1Lv || 0, r2: ch.r2Lv || 0, r3: ch.r3Lv || 0 },
+        };
     }
 
-    function getDuelUrl(res) {
+    function getDuelUrl(res, src = '') {
+        const effRes = { ...res, topPercent: getEffectiveTop(res) };
         return buildLocalizedShareUrl({
             lang: state.lang,
             brainAge: res.brainAge,
-            token: encodeChallenge(res),
+            token: encodeChallenge(effRes, {
+                r1Lv: state.r1ClearedLevel,
+                r2Lv: state.r2ClearedLevel,
+                r3Lv: state.r3ClearedLevel,
+            }),
+            src,
         });
     }
 
+    function resolveReturnChannel() {
+        const src = state.challengerSrc || '';
+        if (['kakao', 'x', 'threads', 'line', 'wa'].includes(src)) return src;
+        return state.lang === 'ko' ? 'kakao' : 'copy';
+    }
+
     /**
-     * Public SNS copy: Wordle-grade 2-line zero-cringe flex (NEVER mentions challenger/sender!)
+     * Public SNS copy: Front-loads "Top N%" bragging hook + 3-round levels!
      */
     function buildPublicShareBody(res) {
         const t = getT();
         const effTop = getEffectiveTop(res);
         return [
             fmt(t.shareLine1, { age: res.brainAge, top: effTop }),
-            `⚡${buildEmojiMeter(res.scores.reaction, '🟩')} 👁️${buildEmojiMeter(res.scores.color, '🟪')} 🧩${buildEmojiMeter(res.scores.memory, '🟦')}`,
+            fmt(t.shareLine2, { r1: state.r1ClearedLevel, r2: state.r2ClearedLevel, r3: state.r3ClearedLevel }),
         ].join('\n');
     }
 
@@ -119,6 +174,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
     }
 
     function cancelBackgroundVideo() {
+        clearWinPromptTimer();
         if (state.videoJob) {
             state.videoJob.cancel();
             state.videoJob = null;
@@ -126,23 +182,24 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
     }
 
     /**
-     * Plays the dramatic explosive reveal ONCE directly onto #liveReelCanvas and rests cleanly
-     * on the finished glowing card — while silently recording the MP4 on #bgRecCanvas for mobile OS share!
+     * Plays the dramatic explosive reveal (personal OR full-screen VS Battle comparison!)
+     * ONCE directly onto #liveReelCanvas and rests cleanly on the finished glowing card.
      */
-    function runOneShotExplosiveReveal(res) {
+    function runOneShotExplosiveReveal(res, vs = null) {
         cancelBackgroundVideo();
         ensureFallbackPreloaded(state.lang);
 
         const recCanvas = $('bgRecCanvas');
         const liveCanvas = $('liveReelCanvas');
         const effRes = { ...res, topPercent: getEffectiveTop(res) };
-        const duelUrl = getDuelUrl(res);
-        const cacheKey = `${state.lang}:${effRes.brainAge}:${effRes.topPercent}:${state.r1ClearedLevel}:${state.r2ClearedLevel}:${state.r3ClearedLevel}`;
+        const duelUrl = getDuelUrl(res, state.lang === 'ko' ? 'kakao' : 'copy');
+        const cacheKey = `${state.lang}:${effRes.brainAge}:${effRes.topPercent}:${state.r1ClearedLevel}:${state.r2ClearedLevel}:${state.r3ClearedLevel}:${vs ? vs.kind : 'solo'}`;
 
         const job = recordShareVideo({
             canvasEl: recCanvas,
             mirrorCanvasEl: liveCanvas,
             result: effRes,
+            vs,
             lang: state.lang,
             duelUrl,
             r1Lv: state.r1ClearedLevel,
@@ -171,32 +228,35 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
     function renderResult(res) {
         const t = getT();
         const vs = getVsOutcome(res);
-        const vsCard = $('vsBattleCard');
-        const replyBtn = $('vsReplyBtn');
-        const sep = t.ageSep || '';
+        // Full-screen VS Battle Canvas replaces the old compact top strip so there's ZERO duplicate clutter!
+        $('vsBattleCard').className = 'vs-card hidden';
+        $('vsReplyBtn').classList.add('hidden');
 
-        if (vs) {
-            vsCard.className = `vs-card ${vs.kind}`;
-            $('vsMyAge').textContent = `${vs.mine}${sep}${t.ageUnit}`;
-            $('vsFriendAge').textContent = `${vs.theirs}${sep}${t.ageUnit}`;
-            if (vs.kind === 'win') {
-                $('vsVerdictTitle').textContent = fmt(t.vsWinTitle, { diff: vs.diff });
-                replyBtn.textContent = t.vsReplyBtn;
-                replyBtn.classList.remove('hidden');
-            } else if (vs.kind === 'lose') {
-                $('vsVerdictTitle').textContent = fmt(t.vsLoseTitle, { diff: vs.diff });
-                replyBtn.classList.add('hidden');
-            } else {
-                $('vsVerdictTitle').textContent = fmt(t.vsTieTitle, { mine: vs.mine });
-                replyBtn.classList.add('hidden');
-            }
+        const retryBtn = $('retryBtn');
+        if (vs && vs.kind === 'lose') {
+            retryBtn.textContent = t.vsRetryWinBtn;
+            retryBtn.classList.add('btn-rematch');
         } else {
-            vsCard.className = 'vs-card hidden';
-            replyBtn.classList.add('hidden');
+            retryBtn.textContent = t.btnRetry;
+            retryBtn.classList.remove('btn-rematch');
         }
 
         $('methodBody').textContent = t.methodBody;
-        runOneShotExplosiveReveal(res);
+        runOneShotExplosiveReveal(res, vs);
+
+        // 1.5s after victory slam lands, ask once if player wants to send victory back to the exact same community!
+        if (vs && vs.kind === 'win') {
+            const retChannel = resolveReturnChannel();
+            const channelName = (t.channelNames && t.channelNames[retChannel]) || retChannel.toUpperCase();
+            winPromptTimer = setTimeout(() => {
+                winPromptTimer = null;
+                if (!$('screenResult').classList.contains('active')) return;
+                $('vsWinPromptText').textContent = fmt(t.vsPromptTitle, { channel: channelName });
+                $('vsWinSendBtn').textContent = t.vsPromptSend;
+                $('vsWinDismissBtn').textContent = t.vsPromptDismiss;
+                $('vsWinPrompt').classList.remove('hidden');
+            }, 1500);
+        }
     }
 
     function finishAllRounds() {
@@ -255,9 +315,11 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
     async function handleSnsClick(platform) {
         if (!state.lastResult) return;
         const t = getT();
+        const effTop = getEffectiveTop(state.lastResult);
         const text = buildPublicShareBody(state.lastResult);
-        const url = getDuelUrl(state.lastResult);
-        const title = fmt(t.shareLine1, { age: state.lastResult.brainAge, top: getEffectiveTop(state.lastResult) });
+        const srcTag = platform === 'messenger' ? ((state.lang === 'ko' || state.lang === 'ja') ? 'line' : 'wa') : platform;
+        const url = getDuelUrl(state.lastResult, srcTag);
+        const title = fmt(t.shareLine1, { age: state.lastResult.brainAge, top: effTop });
 
         // 1. Copy Link
         if (platform === 'copy') {
@@ -269,15 +331,13 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         // 2. KakaoTalk (KO) / Native App Share (EN/JA/ES/ZH) — ZERO downloads!
         if (platform === 'kakao') {
             if (state.lang === 'ko') {
-                const effTop = getEffectiveTop(state.lastResult);
-                const kakaoTitle = `두뇌 나이 ${state.lastResult.brainAge}세 · 상위 ${effTop}%`;
                 const kakaoDesc = `반응 LV.${state.r1ClearedLevel} · 색감 LV.${state.r2ClearedLevel} · 기억 LV.${state.r3ClearedLevel}`;
                 const sentKakao = await shareViaKakao({
-                    title: kakaoTitle,
+                    title,
                     description: kakaoDesc,
                     imageUrl: buildLocalizedOgImageUrl({ lang: state.lang, brainAge: state.lastResult.brainAge }),
                     linkUrl: url,
-                    buttonTitle: '나도 30초 측정하기',
+                    buttonTitle: t.kakaoChallengeCta,
                 });
                 if (sentKakao) return;
             }
@@ -303,18 +363,30 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         const vs = getVsOutcome(state.lastResult);
         if (!vs || vs.kind !== 'win') return;
         const t = getT();
-        const text = fmt(t.vsReplyText, { mine: vs.mine, theirs: vs.theirs });
-        const url = getDuelUrl(state.lastResult);
+        const returnChannel = resolveReturnChannel();
+        const text = fmt(t.vsReplyText, { myTop: vs.myTop, theirTop: vs.theirTop, wins: vs.roundWins, mine: vs.mine, theirs: vs.theirs });
+        const url = getDuelUrl(state.lastResult, returnChannel);
+        $('vsWinPrompt').classList.add('hidden');
 
-        if (state.lang === 'ko') {
+        if (returnChannel === 'kakao' && state.lang === 'ko') {
             const sentKakao = await shareViaKakao({
-                title: text,
-                description: fmt(t.shareLine1, { age: state.lastResult.brainAge, top: getEffectiveTop(state.lastResult) }),
+                title: fmt(t.vsWinShareTitle, { myTop: vs.myTop, theirTop: vs.theirTop }),
+                description: fmt(t.vsWinShareSub, { wins: vs.roundWins, mine: vs.mine, theirs: vs.theirs }),
                 imageUrl: buildLocalizedOgImageUrl({ lang: state.lang, brainAge: state.lastResult.brainAge }),
                 linkUrl: url,
-                buttonTitle: t.videoCta.replace(/\s*→$/, ''),
+                buttonTitle: t.kakaoRematchCta,
             });
             if (sentKakao) return;
+        }
+
+        if (returnChannel === 'x' || returnChannel === 'threads') {
+            await triggerSnsShare(returnChannel, { title: text, text, url, lang: state.lang, onCopied: () => showToast(t.replyCopiedToast) });
+            return;
+        }
+
+        if (returnChannel === 'line' || returnChannel === 'wa') {
+            await triggerSnsShare('messenger', { title: text, text, url, lang: returnChannel === 'line' ? 'ko' : 'en', onCopied: () => showToast(t.replyCopiedToast) });
+            return;
         }
 
         const videoAsset = getBestReadyVideoAsset();
@@ -338,6 +410,8 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         ensureFallbackPreloaded(state.lang);
         if (state.lang === 'ko') preloadKakaoSdk();
         $('vsReplyBtn').addEventListener('click', handlePrivateFriendWinReply);
+        $('vsWinSendBtn').addEventListener('click', handlePrivateFriendWinReply);
+        $('vsWinDismissBtn').addEventListener('click', () => { $('vsWinPrompt').classList.add('hidden'); });
         for (const btn of document.querySelectorAll('.sns-btn')) {
             btn.addEventListener('click', () => {
                 handleSnsClick(btn.getAttribute('data-sns'));

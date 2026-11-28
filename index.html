@@ -164,9 +164,18 @@
         <button id="vsReplyBtn" class="btn-vs-reply hidden" type="button" data-i18n="vsReplyBtn">Reply to Friend With Win</button>
       </div>
 
-      <!-- CENTERPIECE: 1-SHOT FULL-WIDTH 4:5 EXPLOSIVE REVEAL RESULT CARD -->
+      <!-- CENTERPIECE: 1-SHOT FULL-WIDTH 4:5 EXPLOSIVE REVEAL / VS BATTLE CARD -->
       <div id="liveReelStage" class="reel-stage">
         <canvas id="liveReelCanvas" width="800" height="1000"></canvas>
+      </div>
+
+      <!-- POST-VICTORY 1-SHOT SAME-COMMUNITY COUNTER-ATTACK PROMPT -->
+      <div id="vsWinPrompt" class="vs-win-prompt hidden" role="dialog" aria-live="polite">
+        <p id="vsWinPromptText" class="vs-win-prompt-text"></p>
+        <div class="vs-win-prompt-actions">
+          <button id="vsWinSendBtn" class="btn-vs-send" type="button" data-i18n="vsPromptSend">Send Victory</button>
+          <button id="vsWinDismissBtn" class="btn-vs-close" type="button" data-i18n="vsPromptDismiss">Close</button>
+        </div>
       </div>
 
       <!-- CLEAN 1-ROW 5-BUTTON SNS DOCK: X · Threads · LINE/WhatsApp · Kakao/Share · Copy Link -->

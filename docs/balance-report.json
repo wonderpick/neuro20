@@ -37,11 +37,11 @@
   "simulatedPlayers": 100000,
   "rawPopulation": {
     "reactionMs": {
-      "p10": 372,
-      "p25": 420,
-      "p50": 476,
-      "p75": 538,
-      "p90": 601,
+      "p10": 415,
+      "p25": 466,
+      "p50": 524,
+      "p75": 586,
+      "p90": 645,
       "rateTop1Pct": 0,
       "rateTop10Pct": 0,
       "rateTop99Pct": 100
@@ -52,8 +52,8 @@
       "p50": 3.2,
       "p75": 5,
       "p90": 6.3,
-      "rateTop1Pct": 1.13,
-      "rateTop10Pct": 95.78,
+      "rateTop1Pct": 1.11,
+      "rateTop10Pct": 95.61,
       "rateTop99Pct": 0
     },
     "memorySpan": {
@@ -62,16 +62,16 @@
       "p50": 6,
       "p75": 7,
       "p90": 8,
-      "rateTop1Pct": 1.73,
-      "rateTop10Pct": 99.7,
+      "rateTop1Pct": 1.76,
+      "rateTop10Pct": 99.72,
       "rateTop99Pct": 0
     },
     "estimatedAge": {
-      "p10": 30,
+      "p10": 29,
       "p25": 34,
       "p50": 39,
       "p75": 44,
-      "p90": 49,
+      "p90": 48,
       "rateTop1Pct": 0,
       "rateTop10Pct": 0,
       "rateTop99Pct": 0
@@ -80,14 +80,14 @@
   },
   "percentileCalibration": {
     "reflexTopPct": {
-      "p10": 14,
-      "p25": 31,
-      "p50": 53,
-      "p75": 72,
+      "p10": 11,
+      "p25": 28,
+      "p50": 51,
+      "p75": 71,
       "p90": 85,
-      "rateTop1Pct": 1.38,
-      "rateTop10Pct": 7.59,
-      "rateTop99Pct": 1.54
+      "rateTop1Pct": 1.93,
+      "rateTop10Pct": 9.24,
+      "rateTop99Pct": 1.87
     },
     "colorTopPct": {
       "p10": 11,
@@ -95,9 +95,9 @@
       "p50": 44,
       "p75": 73,
       "p90": 84,
-      "rateTop1Pct": 0.48,
-      "rateTop10Pct": 5.93,
-      "rateTop99Pct": 1.88
+      "rateTop1Pct": 0.44,
+      "rateTop10Pct": 6.04,
+      "rateTop99Pct": 1.9
     },
     "memoryTopPct": {
       "p10": 19,
@@ -105,33 +105,33 @@
       "p50": 57,
       "p75": 81,
       "p90": 95,
-      "rateTop1Pct": 0.81,
-      "rateTop10Pct": 4.31,
-      "rateTop99Pct": 4.42
+      "rateTop1Pct": 0.77,
+      "rateTop10Pct": 4.39,
+      "rateTop99Pct": 4.39
     },
     "overallTopPct": {
-      "p10": 16,
-      "p25": 33,
-      "p50": 56,
-      "p75": 78,
+      "p10": 14,
+      "p25": 31,
+      "p50": 55,
+      "p75": 77,
       "p90": 90,
-      "rateTop1Pct": 0.57,
-      "rateTop10Pct": 6.07,
+      "rateTop1Pct": 0.67,
+      "rateTop10Pct": 6.98,
       "rateTop99Pct": 0.88
     }
   },
   "archetypeSharePct": {
-    "balanced_tactician": 32,
-    "chromatic_hawk": 25.9,
-    "reflex_sprinter": 22.6,
-    "matrix_architect": 15.6,
-    "apex_sensor": 3.9
+    "balanced_tactician": 31.4,
+    "chromatic_hawk": 24.9,
+    "reflex_sprinter": 24,
+    "matrix_architect": 15,
+    "apex_sensor": 4.6
   },
   "spotChecks": {
     "cautious_520ms_de4_span6": {
-      "brainAge": 42,
-      "percentile": 31,
-      "topPercent": 69,
+      "brainAge": 40,
+      "percentile": 41,
+      "topPercent": 59,
       "archetypeKey": "balanced_tactician",
       "refreshHz": 60,
       "colorUnresolved": false,
@@ -142,21 +142,21 @@
         "memorySpan": 6
       },
       "scores": {
-        "reaction": 33,
+        "reaction": 51,
         "color": 41,
         "memory": 36
       },
       "bars": {
-        "reaction": "🟩🟩⬛⬛⬛",
+        "reaction": "🟩🟩🟩⬛⬛",
         "color": "🟩🟩⬛⬛⬛",
         "memory": "🟩🟩⬛⬛⬛"
       }
     },
     "average_420ms_de3_1_span7": {
-      "brainAge": 34,
-      "percentile": 70,
-      "topPercent": 30,
-      "archetypeKey": "balanced_tactician",
+      "brainAge": 31,
+      "percentile": 81,
+      "topPercent": 19,
+      "archetypeKey": "reflex_sprinter",
       "refreshHz": 60,
       "colorUnresolved": false,
       "metrics": {
@@ -166,7 +166,7 @@
         "memorySpan": 7
       },
       "scores": {
-        "reaction": 70,
+        "reaction": 88,
         "color": 58,
         "memory": 64
       },
@@ -177,9 +177,9 @@
       }
     },
     "strong_330ms_de2_0_span9": {
-      "brainAge": 21,
-      "percentile": 98,
-      "topPercent": 2,
+      "brainAge": 18,
+      "percentile": 99,
+      "topPercent": 1,
       "archetypeKey": "apex_sensor",
       "refreshHz": 120,
       "colorUnresolved": false,
@@ -190,7 +190,7 @@
         "memorySpan": 9
       },
       "scores": {
-        "reaction": 95,
+        "reaction": 99,
         "color": 83,
         "memory": 96
       },

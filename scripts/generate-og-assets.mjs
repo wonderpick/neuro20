@@ -658,7 +658,8 @@ function buildRedirectStub({ lang, title, description, canonicalUrl, ogImageUrl,
     (function () {
       var q = new URLSearchParams(window.location.search);
       var c = q.get('c');
-      var dest = '${relRoot}?lang=${lang}' + (c ? '&c=' + encodeURIComponent(c) : '');
+      var src = q.get('src');
+      var dest = '${relRoot}?lang=${lang}' + (c ? '&c=' + encodeURIComponent(c) : '') + (src ? '&src=' + encodeURIComponent(src) : '');
       window.location.replace(dest);
     })();
   </script>

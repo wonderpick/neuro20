@@ -20,10 +20,14 @@ export function getTierMeta(topPercent) {
     return { code: 'C', slug: 'c', cls: 't-extreme', accent: '#F43F5E', glow: '#F59E0B' };
 }
 
-export function buildLocalizedShareUrl({ lang = 'en', brainAge = 28, token = '' }) {
+export function buildLocalizedShareUrl({ lang = 'en', brainAge = 28, token = '', src = '' }) {
     const safeLang = ['en', 'ko', 'ja', 'es', 'zh'].includes(lang) ? lang : 'en';
     const clampedAge = Math.max(18, Math.min(72, Math.round(Number(brainAge) || 28)));
-    const suffix = token ? `?c=${encodeURIComponent(token)}` : '';
+    const safeSrc = ['kakao', 'x', 'threads', 'line', 'wa', 'copy'].includes(src) ? src : '';
+    const qs = [];
+    if (token) qs.push(`c=${encodeURIComponent(token)}`);
+    if (safeSrc) qs.push(`src=${encodeURIComponent(safeSrc)}`);
+    const suffix = qs.length > 0 ? `?${qs.join('&')}` : '';
     return `${CANONICAL_BASE}/${safeLang}/${clampedAge}/${suffix}`;
 }
 

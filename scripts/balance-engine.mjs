@@ -104,10 +104,10 @@ for (let i = 0; i < N; i++) {
 
     const ageDelta = Math.max(0, age - 24);
 
-    // 1) Round 1: Actual 15-Level Passing-Color Go/No-Go Ladder (Ex-Gaussian RT + decoy trap slip + windowMs pass-by cutoff)
-    const mu = 278 + ageDelta * 1.1 + hw.lagMs - zLatentRt * 36;
-    const sigma = 30;
-    const tau = 44 + ageDelta * 0.32;
+    // 1) Round 1: High-Speed 15-Level Passing-Color Ladder (LV.10 = 255ms, LV.15 = 185ms)
+    const mu = 248 + ageDelta * 0.95 + hw.lagMs - zLatentRt * 32;
+    const sigma = 26;
+    const tau = 36 + ageDelta * 0.28;
     const trials = [];
     let r1Cleared = 0;
     let r1FailWin = REFLEX_LEVELS[0].windowMs;
