@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>30-Second Brain Age Test — Is Your Brain Younger Than Your Real Age?</title>
-  <meta name="description" content="Color reflex, micro shade vision & flash memory. Most people are shocked by their real brain age in 30 seconds." />
-  <meta property="og:title" content="30-Second Brain Age Test — Is Your Brain Younger Than Your Real Age?" />
-  <meta property="og:description" content="Color reflex, micro shade vision & flash memory. Find out your real brain age in 30 seconds!" />
+  <title>Neuro20 — How Old Is Your Brain?</title>
+  <meta name="description" content="30-second reflex, color vision & flash memory test." />
+  <meta property="og:title" content="Neuro20 — How Old Is Your Brain?" />
+  <meta property="og:description" content="30-second reflex, color vision & flash memory test." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://wonderpick.github.io/neuro20/" />
   <meta property="og:image" content="https://wonderpick.github.io/neuro20/assets/og/og-en.jpg" />
@@ -15,8 +15,8 @@
   <meta property="og:video" content="https://wonderpick.github.io/neuro20/assets/og/vid-en.mp4" />
   <meta property="og:video:secure_url" content="https://wonderpick.github.io/neuro20/assets/og/vid-en.mp4" />
   <meta property="og:video:type" content="video/mp4" />
-  <meta property="og:video:width" content="960" />
-  <meta property="og:video:height" content="504" />
+  <meta property="og:video:width" content="720" />
+  <meta property="og:video:height" content="1280" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:image" content="https://wonderpick.github.io/neuro20/assets/og/og-en.jpg" />
   <meta name="theme-color" content="#0A0A0D" />
@@ -31,8 +31,9 @@
 </head>
 <body>
   <canvas id="fxCanvas" class="fx-canvas" aria-hidden="true"></canvas>
+  <canvas id="bgRecCanvas" class="bg-rec-canvas" width="720" height="1280" aria-hidden="true"></canvas>
 
-  <!-- Minimal Full-Bleed Header -->
+  <!-- Minimal Header -->
   <header class="topbar">
     <button id="brandHomeBtn" class="brand" type="button" aria-label="Neuro20 Home">
       <span class="brand-dot" aria-hidden="true"></span>
@@ -47,7 +48,6 @@
     </div>
   </header>
 
-  <!-- Thin Segmented Stage Indicator -->
   <div id="stageBar" class="stage-bar hidden" aria-hidden="true">
     <span class="sb-seg" id="sb1"><i class="sb-fill"></i></span>
     <span class="sb-seg" id="sb2"><i class="sb-fill"></i></span>
@@ -55,12 +55,11 @@
   </div>
 
   <main class="stage">
-    <!-- SCREEN 0: CONSUMER ARCADE LANDING (ALL 3 ICONS ALIVE!) -->
+    <!-- SCREEN 0: ZERO-PROSE VISUAL LANDING -->
     <section id="screenLanding" class="screen active" aria-live="polite">
-      <div id="challengerCard" class="challenger-card hidden">
-        <span id="challengerKicker" class="challenger-kicker">FRIEND CHALLENGE</span>
-        <strong id="challengerTitle" class="challenger-title">Your friend scored 21 yrs</strong>
-        <span id="challengerSub" class="challenger-sub">Beat their brain age in 3 quick rounds!</span>
+      <div id="challengerPill" class="vs-pill hidden">
+        <span id="challengerPillText">VS Friend · 21 yrs</span>
+        <button id="dismissChallengerBtn" class="vs-dismiss" type="button" aria-label="Solo mode">✕</button>
       </div>
 
       <div id="liveCountPill" class="live-count-pill hidden">
@@ -69,44 +68,38 @@
       </div>
 
       <h1 class="hero-title" data-i18n="heroTitle">How old is your brain?</h1>
-      <p class="hero-sub" data-i18n="heroSub">3 fast games of color reflex, sharp eyes, and flash memory.</p>
 
       <div class="steps-row" aria-hidden="true">
         <div class="step-item">
           <span class="step-glyph glyph-reflex"><span class="glyph-pulse"></span></span>
           <strong data-i18n="guide1Title">Color Catch</strong>
-          <small data-i18n="guide1Sub">5 blind rounds</small>
         </div>
         <div class="step-item">
           <span class="step-glyph glyph-color"><i class="gc-base"></i><i class="gc-odd"></i><i class="gc-base"></i><i class="gc-base"></i></span>
           <strong data-i18n="guide2Title">Odd Shade</strong>
-          <small data-i18n="guide2Sub">12 levels</small>
         </div>
         <div class="step-item">
           <span class="step-glyph glyph-mem"><i class="gm-1"></i><i class="gm-2"></i><i class="gm-3"></i><i class="gm-4"></i></span>
-          <strong data-i18n="guide3Title">Flash Memory</strong>
-          <small data-i18n="guide3Sub">10 levels</small>
+          <strong data-i18n="guide3Title">Memory</strong>
         </div>
       </div>
 
-      <button id="startBtn" class="btn-primary btn-glow" type="button" data-i18n="startBtn">Start Challenge</button>
+      <button id="startBtn" class="btn-primary btn-glow" type="button" data-i18n="startBtn">Start</button>
     </section>
 
-    <!-- SHARED PER-ROUND PRE-START BRIEFING (LIVE ANIMATED DEMOS FOR ALL 3 GAMES) -->
+    <!-- SHARED PER-ROUND INSTANT VISUAL INTRO (BIG LIVE DEMO + 3-WORD PUNCH!) -->
     <section id="screenIntro" class="screen screen-center" aria-live="polite">
-      <span id="introKicker" class="intro-kicker">ROUND 01 / 03</span>
-      <div id="introVisual" class="intro-visual" aria-hidden="true"></div>
-      <h2 id="introTitle" class="intro-title">Catch BLUE!</h2>
-      <p id="introDesc" class="intro-desc">Fake colors try to trick you. Tap only when BLUE flashes!</p>
-      <div id="introMeta" class="intro-meta"></div>
-      <button id="introGoBtn" class="btn-primary" type="button" data-i18n="roundStartBtn">Ready · Go!</button>
+      <span id="introKicker" class="intro-kicker">01 / 03</span>
+      <div id="introVisual" class="intro-visual intro-visual-lg" aria-hidden="true"></div>
+      <h2 id="introTitle" class="intro-title">Tap only BLUE!</h2>
+      <button id="introGoBtn" class="btn-primary" type="button" data-i18n="roundStartBtn">Go!</button>
     </section>
 
     <!-- SCREEN 1: ROUND 1 RANDOM TARGET-COLOR REFLEX -->
     <section id="screenR1" class="screen screen-play" aria-live="polite">
       <div class="hud-row">
         <div class="hud-left">
-          <span id="r1TargetPin" class="target-pin"><i id="r1TargetDot" class="target-dot"></i><span id="r1TargetName">TARGET · GREEN</span></span>
+          <span id="r1TargetPin" class="target-pin"><i id="r1TargetDot" class="target-dot"></i><span id="r1TargetName">GREEN</span></span>
           <span id="r1Tier" class="tier-tag t-easy">EASY</span>
         </div>
         <div id="r1Dots" class="mini-dots" aria-hidden="true">
@@ -121,14 +114,14 @@
       </button>
     </section>
 
-    <!-- SCREEN 2: ROUND 2 12-LEVEL ODD SHADE HUNTER (CONSUMER HUD, LIVE COMBO FX) -->
+    <!-- SCREEN 2: ROUND 2 12-LEVEL ODD SHADE HUNTER -->
     <section id="screenR2" class="screen screen-play" aria-live="polite">
       <div class="hud-row">
         <div class="hud-left">
           <span id="r2Lv" class="hud-lv">LV. 1</span>
           <span id="r2Tier" class="tier-tag t-easy">EASY</span>
         </div>
-        <span id="r2Streak" class="streak-pill hidden">🔥 2 STREAK</span>
+        <span id="r2Streak" class="streak-pill hidden">🔥 2x</span>
       </div>
       <div class="timer-track" aria-hidden="true"><div id="r2TimerFill" class="timer-fill"></div></div>
 
@@ -139,7 +132,7 @@
       <div id="colorStatus" class="play-status"></div>
     </section>
 
-    <!-- SCREEN 3: ROUND 3 10-LEVEL TIMED MEMORY MATRIX (3D FLIP + WAVE CLEAR!) -->
+    <!-- SCREEN 3: ROUND 3 10-LEVEL TIMED MEMORY MATRIX -->
     <section id="screenR3" class="screen screen-play" aria-live="polite">
       <div class="hud-row">
         <div class="hud-left">
@@ -160,156 +153,64 @@
       <div id="memStatus" class="play-status"></div>
     </section>
 
-    <!-- SCREEN 4: AAA 3D HOLOGRAPHIC RESULT + 1:1 VS DUEL + 5s VIRAL VIDEO + 5-LANG SHARE -->
+    <!-- SCREEN 4: LIVE AUTO-PLAYING EXPLOSIVE VIDEO CARD + CLEAN 1-ROW SNS DOCK -->
     <section id="screenResult" class="screen screen-result" aria-live="polite">
-      <!-- 0.65s Opaque Cinematic Scan Overlay -->
+      <!-- 0.55s Opaque Laser Scan -->
       <div id="resScanOverlay" class="scan-overlay hidden" aria-hidden="true">
         <div class="scan-line"></div>
-        <span id="resScanLabel" class="scan-label" data-i18n="resScanLabel">CALCULATING YOUR BRAIN AGE...</span>
+        <span id="resScanLabel" class="scan-label" data-i18n="resScanLabel">ANALYZING...</span>
       </div>
 
-      <!-- 1:1 Friend VS Battle Card (appears when playing from a friend's link!) -->
+      <!-- Optional 1:1 Friend VS Strip (ONLY when playing from friend's link; Win reply stays strictly private!) -->
       <div id="vsBattleCard" class="vs-card hidden">
-        <div class="vs-scores">
-          <div class="vs-side vs-me">
-            <span class="vs-tag" data-i18n="vsYou">YOU</span>
-            <strong id="vsMyAge">19</strong>
-          </div>
-          <span class="vs-bolt">VS</span>
-          <div class="vs-side vs-them">
-            <span class="vs-tag" data-i18n="vsFriend">FRIEND</span>
-            <strong id="vsFriendAge">21</strong>
-          </div>
+        <div class="vs-row">
+          <span class="vs-pair"><b id="vsMyAge">19</b> <i>VS</i> <b id="vsFriendAge">21</b></span>
+          <span id="vsVerdictTitle" class="vs-verdict-inline">🔥 YOU WON</span>
         </div>
-        <div id="vsVerdictTitle" class="vs-verdict-title">🔥 YOU CRUSHED IT!</div>
-        <div id="vsVerdictSub" class="vs-verdict-sub">Beat your friend by 2 yrs</div>
+        <button id="vsReplyBtn" class="btn-vs-reply hidden" type="button" data-i18n="vsReplyBtn">Reply to Friend With Win</button>
       </div>
 
-      <!-- Interactive 3D Holographic Result Card (100% Consumer-Pure!) -->
-      <div id="holoCard" class="holo-card">
-        <div id="holoSheen" class="holo-sheen" aria-hidden="true"></div>
-
-        <div class="res-head">
-          <span class="res-label" data-i18n="resLabel">MY BRAIN AGE</span>
-          <span id="resTierChip" class="tier-tag t-god">S+</span>
-        </div>
-
-        <div class="res-age-row">
-          <span id="resAge" class="res-age">21</span>
-          <span id="resAgeUnit" class="res-unit">yrs</span>
-        </div>
-
-        <div class="res-sub-pills">
-          <span id="resTopBadge" class="sub-chip chip-mint">TOP 6%</span>
-          <span id="resArchBadge" class="sub-chip">Apex Mind</span>
-        </div>
-        <p id="resArchDesc" class="res-desc"></p>
-
-        <!-- Clean Live World Rank (only when >= 500 live plays, zero dev calibration noise) -->
-        <div id="liveRankLine" class="live-rank-line hidden"></div>
-
-        <!-- 3 Consumer-Pure Ability Bars -->
-        <div class="res-stats">
-          <div class="stat-line">
-            <div class="stat-top">
-              <span class="stat-name" data-i18n="m1Name">Color Reflex</span>
-              <span class="stat-vals"><strong id="resRtVal">Lightning</strong><em id="resRtPct" class="c-mint">TOP 9%</em></span>
-            </div>
-            <div class="stat-bar"><i id="barRt" class="fill-mint"></i></div>
-          </div>
-          <div class="stat-line">
-            <div class="stat-top">
-              <span class="stat-name" data-i18n="m2Name">Color Vision</span>
-              <span class="stat-vals"><strong id="resDeVal">LV.7 · Hawk Eye</strong><em id="resDePct" class="c-violet">TOP 15%</em></span>
-            </div>
-            <div class="stat-bar"><i id="barDe" class="fill-violet"></i></div>
-          </div>
-          <div class="stat-line">
-            <div class="stat-top">
-              <span class="stat-name" data-i18n="m3Name">Flash Memory</span>
-              <span class="stat-vals"><strong id="resMemVal">LV.5 · Hyper Mind</strong><em id="resMemPct" class="c-cyan">TOP 14%</em></span>
-            </div>
-            <div class="stat-bar"><i id="barMem" class="fill-cyan"></i></div>
-          </div>
-        </div>
+      <!-- CENTERPIECE: LIVE AUTO-PLAYING EXPLOSIVE FX VIDEO CARD (ZERO TEXT WALL!) -->
+      <div id="liveReelStage" class="reel-stage">
+        <span id="reelStatusBadge" class="reel-badge" data-i18n="reelBadgeLive">LIVE FX</span>
+        <video id="liveReelVideo" class="hidden" autoplay loop muted playsinline></video>
+        <canvas id="liveReelCanvas" width="720" height="1280"></canvas>
       </div>
 
-      <!-- UNIFIED 1-TAP VIRAL SHARE HERO (AUTO BACKGROUND VIDEO + EXACT-AGE LINK!) -->
-      <button id="unifiedShareBtn" class="btn-video-hero" type="button">
-        <span class="video-hero-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-        </span>
-        <span class="video-hero-copy">
-          <strong id="unifiedShareTitle" data-i18n="btnUnifiedShare">Share Result + Auto Video</strong>
-          <small id="unifiedShareSub" data-i18n="btnUnifiedSubPrep">Auto-generating your 9:16 result reel...</small>
-        </span>
-        <span id="unifiedVideoPill" class="video-hero-badge">AUTO</span>
-      </button>
-
-      <!-- 5-SNS One-Tap Localized Share Dock -->
-      <div class="sns-section">
-        <div class="sns-heading" data-i18n="shareHeading">Instant 1-Tap Share</div>
-        <div class="sns-dock">
-          <button class="sns-btn" data-sns="x" type="button" aria-label="Share on X">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
-            <span>X</span>
-          </button>
-          <button class="sns-btn" data-sns="threads" type="button" aria-label="Share on Threads">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 0-2.5 5.4"/><path d="M15.5 11.5c0-2-1.4-3.3-3.5-3.3-2 0-3.3 1.2-3.3 3 0 1.9 1.4 3 3.4 3 1.9 0 3.4-1 3.4-3v1.3c0 1.5.9 2.5 2.2 2.5 1.4 0 2.3-1.2 2.3-3"/></svg>
-            <span>Threads</span>
-          </button>
-          <button class="sns-btn" data-sns="messenger" type="button" aria-label="Share via Messenger">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-            <span id="snsMessengerLbl" data-i18n="snsMessenger">LINE</span>
-          </button>
-          <button class="sns-btn" data-sns="linkedin" type="button" aria-label="Share on LinkedIn">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>
-            <span>LinkedIn</span>
-          </button>
-          <button class="sns-btn sns-btn-accent" data-sns="native" type="button" aria-label="Copy Challenge Link">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <span data-i18n="snsNative">Copy Link</span>
-          </button>
-        </div>
+      <!-- CLEAN 1-ROW DIRECT SNS SHARE DOCK ONLY (Wordle 2-line public flex + auto explosive video!) -->
+      <div class="sns-dock">
+        <button class="sns-btn" data-sns="x" type="button" aria-label="Share on X">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          <span>X</span>
+        </button>
+        <button class="sns-btn" data-sns="threads" type="button" aria-label="Share on Threads">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12a7 7 0 1 0-2.5 5.4"/><path d="M15.5 11.5c0-2-1.4-3.3-3.5-3.3-2 0-3.3 1.2-3.3 3 0 1.9 1.4 3 3.4 3 1.9 0 3.4-1 3.4-3v1.3c0 1.5.9 2.5 2.2 2.5 1.4 0 2.3-1.2 2.3-3"/></svg>
+          <span>Threads</span>
+        </button>
+        <button class="sns-btn sns-btn-accent" data-sns="native" type="button" aria-label="Share with Video">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span data-i18n="snsNative">Share App</span>
+        </button>
+        <button class="sns-btn" data-sns="messenger" type="button" aria-label="Share via Messenger">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span id="snsMessengerLbl" data-i18n="snsMessenger">LINE</span>
+        </button>
+        <button class="sns-btn" data-sns="copy" type="button" aria-label="Copy Link">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-i18n="snsCopy">Copy Link</span>
+        </button>
       </div>
 
-      <div class="res-actions-sub">
-        <button id="previewReelBtn" class="btn-subtle" type="button" data-i18n="btnPreviewReel">Watch Reel</button>
-        <button id="retryBtn" class="btn-primary btn-compact" type="button" data-i18n="btnRetry">Test Again</button>
-      </div>
+      <button id="retryBtn" class="btn-primary btn-compact" type="button" data-i18n="btnRetry">Play Again</button>
       <div id="toastMsg" class="toast hidden" role="status"></div>
 
-      <!-- Subtle Citations-Only Footer Drawer -->
+      <!-- Subtle Citations-Only Drawer -->
       <details class="method-drawer">
-        <summary data-i18n="methodTitle">Scientific References</summary>
+        <summary data-i18n="methodTitle">References</summary>
         <p id="methodBody" class="method-body"></p>
       </details>
     </section>
   </main>
-
-  <!-- LIVE 5-SECOND 9:16 VIRAL VIDEO STUDIO MODAL -->
-  <canvas id="bgRecCanvas" class="bg-rec-canvas" width="720" height="1280" aria-hidden="true"></canvas>
-  <div id="videoModal" class="video-modal hidden" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
-    <div class="video-modal-sheet">
-      <div class="video-modal-head">
-        <strong id="videoModalTitle" data-i18n="videoModalTitle">Your Auto-Generated Result Reel</strong>
-        <button id="videoCloseX" class="bare-icon" type="button" aria-label="Close">✕</button>
-      </div>
-
-      <div class="video-canvas-frame">
-        <video id="videoPreviewPlayer" class="hidden" autoplay loop muted playsinline></video>
-        <canvas id="videoPreviewCanvas" width="720" height="1280"></canvas>
-      </div>
-
-      <div id="videoStatus" class="video-status">Creating your 5s reel... 0%</div>
-      <div class="video-progress-track"><div id="videoProgressFill" class="video-progress-fill"></div></div>
-
-      <div class="video-modal-actions">
-        <button id="videoShareBtn" class="btn-primary btn-compact" type="button" disabled data-i18n="videoShareBtn">Share Video Now</button>
-        <button id="videoDownloadBtn" class="btn-subtle" type="button" disabled data-i18n="videoDownloadBtn">Save Video</button>
-      </div>
-    </div>
-  </div>
 
   <footer class="footer">
     <a href="https://x.com/shbg1004_" target="_blank" rel="noopener noreferrer" data-i18n="footerCredit">Neuro20 · @shbg1004_</a>

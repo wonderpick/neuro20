@@ -215,7 +215,7 @@ test('N20-10 (v4.0 QR + 5-SNS + 6-Hue Target): QR matrix valid, 5-SNS intents ca
     }
 });
 
-test('N20-11 (v5.5 Consumer-Pure + Exact-Age 280 OG + og:video MP4 + Unified Auto-Video Share Ratchet)', () => {
+test('N20-11 (v6.0 Live Explosive Video Card + Wordle 2-Line Public Share + Separated Friend Reply + 280 OG Ratchet)', () => {
     const dir = path.dirname(fileURLToPath(import.meta.url));
     const root = path.join(dir, '..');
     const htmlSrc = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -224,23 +224,23 @@ test('N20-11 (v5.5 Consumer-Pure + Exact-Age 280 OG + og:video MP4 + Unified Aut
     const cardSrc = fs.readFileSync(path.join(root, 'src', 'share-card.js'), 'utf8');
     const videoSrc = fs.readFileSync(path.join(root, 'src', 'share-video.js'), 'utf8');
 
-    // 1. Consumer-pure UI + lean modularity
-    assert.equal(/ΔE|\b310 ms\b|\b60Hz\b|hwNote|globalStatsDrawer|Works on phone/.test(htmlSrc), false, 'index.html must be 100% consumer-pure');
+    // 1. Consumer-pure minimal-text UI + live explosive video centerpiece + NO extra banner share button
+    assert.equal(/ΔE|\b310 ms\b|\b60Hz\b|hwNote|globalStatsDrawer|Works on phone|unifiedShareBtn|openVideoBtn/.test(htmlSrc), false, 'index.html must be consumer-pure with clean 1-row SNS dock');
     assert.equal(/ΔE|\bm1Unit\b/.test(cardSrc), false, 'share-card.js must not show ΔE or ms');
     assert.equal(/ΔE|\bm1Unit\b/.test(videoSrc), false, 'share-video.js must not show ΔE or ms');
     assert.ok(appSrc.length < 30000, 'app.js stays lean and modular');
-    assert.ok(resUiSrc.includes('startBackgroundAutoVideo') && htmlSrc.includes('id="unifiedShareBtn"'), 'Result screen must auto-generate video in background for unified 1-tap share');
-    assert.ok(htmlSrc.includes('id="bgRecCanvas"') && htmlSrc.includes('id="videoPreviewPlayer"'), 'Background recording must use non-display:none #bgRecCanvas and live <video> playback');
-    assert.ok(resUiSrc.includes('dataUrlToFile(') && !resUiSrc.includes('fetch(dataUrl)'), 'Unified share must decode PNG synchronously without breaking iOS UserActivation');
-    for (const lang of SUPPORTED_LANGS) {
-        for (const legacy of ['s-plus', 's', 'a', 'b', 'c']) {
-            assert.equal(fs.existsSync(path.join(root, lang, legacy)), false, `Orphaned legacy tier dir /${lang}/${legacy} must be removed`);
-        }
-    }
+    assert.ok(htmlSrc.includes('id="liveReelStage"') && htmlSrc.includes('id="liveReelVideo"') && htmlSrc.includes('id="bgRecCanvas"'), 'Result screen must render live explosive reel with non-display:none #bgRecCanvas');
+    assert.ok(htmlSrc.includes('id="vsReplyBtn"') && htmlSrc.includes('id="dismissChallengerBtn"'), 'Friend win reply and solo-mode dismiss must stay cleanly separated');
+    assert.ok(resUiSrc.includes('buildPublicShareBody') && resUiSrc.includes('handlePrivateFriendWinReply') && resUiSrc.includes('preloadFallbackVideo'), 'Public share must stay strictly separated from friend win reply and support pre-rendered MP4 fallback');
+    assert.ok(resUiSrc.includes("state.device === 'pc' && videoAsset"), 'Direct SNS intents must never trigger blocking file download popup on mobile');
+    const cssSrc = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+    assert.ok(cssSrc.includes('object-fit: contain;') && !cssSrc.includes('object-fit: cover;'), '.reel-stage must use object-fit: contain so top logo & bottom QR never crop');
+    const genSrc = fs.readFileSync(path.join(root, 'scripts', 'generate-og-assets.mjs'), 'utf8');
+    assert.ok(genSrc.includes("'??' + p.ageUnit") && !genSrc.includes("'21' + p.ageUnit"), 'Shared fallback/og:video MP4 must be score-neutral (??) instead of hardcoding 21');
     for (const c of TARGET_COLORS) {
         assert.ok(I18N.ko.colors[c.key].endsWith('색'), `Korean color ${c.key} must end with 색 for grammatical particles`);
     }
-    assert.ok(videoSrc.includes('createCachedQrCanvas') && videoSrc.includes('canRecordCanvasVideo') && videoSrc.includes('Math.min(50'), 'share-video.js must cache QR, bound frame delta, and check capture upfront');
+    assert.ok(videoSrc.includes('createCachedQrCanvas') && videoSrc.includes('preloadFallbackVideo') && videoSrc.includes('Math.min(50'), 'share-video.js must cache QR, bound frame delta, and preload fallback MP4');
     for (const f of fs.readdirSync(path.join(root, 'src')).filter((n) => n.endsWith('.js'))) {
         const lines = fs.readFileSync(path.join(root, 'src', f), 'utf8').split('\n').length;
         assert.ok(lines <= 800, `src/${f} exceeds 800-line modularity limit (${lines} lines)`);
@@ -256,12 +256,16 @@ test('N20-11 (v5.5 Consumer-Pure + Exact-Age 280 OG + og:video MP4 + Unified Aut
     assert.equal(koUrl, 'https://wonderpick.github.io/neuro20/ko/21/?c=21-310-2.5-9');
     assert.equal(koUrl.includes('workers.dev') || koUrl.includes('apify'), false, 'Share URL must stay clean consumer domain');
 
-    // 3. All 5 languages have base OG JPEG, looping og:video MP4, and exact-age (18..72) routes + JPEGs
+    // 3. All 5 languages have base OG JPEG, REAL 30fps explosive MP4 (> 50KB), and exact-age routes + JPEGs
     const sampleAges = [18, 21, 29, 44, 72];
     for (const lang of SUPPORTED_LANGS) {
         assert.ok(fs.existsSync(path.join(root, lang, 'index.html')), `Missing base route /${lang}/`);
         assert.ok(fs.existsSync(path.join(root, 'assets', 'og', `og-${lang}.jpg`)), `Missing base OG jpg for ${lang}`);
-        assert.ok(fs.existsSync(path.join(root, 'assets', 'og', `vid-${lang}.mp4`)), `Missing og:video MP4 for ${lang}`);
+        const mp4Path = path.join(root, 'assets', 'og', `vid-${lang}.mp4`);
+        assert.ok(fs.existsSync(mp4Path) && fs.statSync(mp4Path).size > 50000, `Explosive motion MP4 ${mp4Path} must exist and be real motion video (>50KB)`);
+        for (const legacy of ['s-plus', 's', 'a', 'b', 'c']) {
+            assert.equal(fs.existsSync(path.join(root, lang, legacy)), false, `Orphaned legacy tier dir /${lang}/${legacy} must stay removed`);
+        }
         for (const age of sampleAges) {
             const ageHtml = path.join(root, lang, String(age), 'index.html');
             const ageJpg = path.join(root, 'assets', 'og', `og-${lang}-${age}.jpg`);

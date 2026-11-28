@@ -1,25 +1,30 @@
 /**
- * Neuro20 v5.5 — Unified Auto-Video + Exact-Age Psychological Viral Share & Result Controller
- * - Pre-renders the personalized 9:16 MP4 reel onto a non-display:none offscreen canvas (#bgRecCanvas)
- *   so iOS Safari/WebKit captureStream works reliably without modal flicker.
- * - Plays back the actual generated MP4/WebM reel in <video autoplay loop muted playsinline> when previewed.
- * - Uses synchronous dataUrlToFile() so navigator.share({ files }) never loses iOS UserActivation!
+ * Neuro20 v6.0 — Live Auto-Playing Explosive Video Card + Clean 1-Row SNS Dock & Separated Friend Reply
+ * - Result Screen centerpiece IS the live auto-playing explosive 9:16 video reel (#liveReelStage)
+ * - Clean 1-row SNS buttons ONLY (X · Threads · 카톡/앱 · LINE/WhatsApp · 링크복사)
+ * - Wordle-grade 2-line public flex (ONLY my brain age + top % + emoji bars + exact-age URL)
+ * - Automatic explosive MP4 delivery: uses personal recorded MP4, or pre-rendered `vid-{lang}.mp4`
+ *   instantly if live MediaRecorder is unsupported or still encoding!
+ * - Friend Victory Reply lives strictly inside the optional VS strip (NEVER leaks into public SNS!)
  */
 import { encodeChallenge, evaluatePerformance, median } from './science.js';
-import { fmt, pickConsumerGrade } from './i18n.js';
+import { fmt } from './i18n.js';
 import { fireConfetti, playRevealFanfare, playTone } from './fx.js';
-import { renderResultCardDataUrl } from './share-card.js';
-import { canRecordCanvasVideo, recordShareVideo, shareOrDownloadVideo } from './share-video.js';
+import {
+    preloadFallbackVideo,
+    recordShareVideo,
+    shareVideoNatively,
+    triggerVideoDownload,
+} from './share-video.js';
 import {
     buildEmojiMeter,
     buildLocalizedShareUrl,
     copyTextSilent,
-    getTierMeta,
     submitAnonymousRun,
     triggerSnsShare,
 } from './telemetry.js';
 
-const BEST_STORAGE_KEY = 'neuro20_best_age_v5';
+const BEST_STORAGE_KEY = 'neuro20_best_age_v6';
 const $ = (id) => document.getElementById(id);
 
 function loadPersonalBest() {
@@ -42,32 +47,33 @@ function savePersonalBest(age) {
     return false;
 }
 
-/**
- * Synchronous base64 dataURL -> File conversion (preserves strict iOS Safari UserActivation!)
- */
-function dataUrlToFile(dataUrl, filename, mime = 'image/png') {
-    const b64 = String(dataUrl || '').split(',')[1] || '';
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new File([bytes], filename, { type: mime });
-}
-
 export function createResultController({ state, getT, showScreen, clearTimers, renderLiveCounter }) {
-    let previewObjUrl = '';
-    let videoProgressPct = 0;
+    let reelObjUrl = '';
+    const fallbackVideoCache = new Map();
 
-    function revokePreviewUrl() {
-        if (previewObjUrl) {
-            try { URL.revokeObjectURL(previewObjUrl); } catch {}
-            previewObjUrl = '';
+    function revokeReelVideo() {
+        if (reelObjUrl) {
+            try { URL.revokeObjectURL(reelObjUrl); } catch {}
+            reelObjUrl = '';
         }
-        const player = $('videoPreviewPlayer');
-        if (player) {
-            try { player.pause(); } catch {}
-            player.removeAttribute('src');
-            player.classList.add('hidden');
+        const vid = $('liveReelVideo');
+        if (vid) {
+            try { vid.pause(); } catch {}
+            vid.removeAttribute('src');
+            vid.classList.add('hidden');
         }
+        const cv = $('liveReelCanvas');
+        if (cv) cv.classList.remove('hidden');
+    }
+
+    function ensureFallbackPreloaded(lang) {
+        if (fallbackVideoCache.has(lang)) return fallbackVideoCache.get(lang);
+        const p = preloadFallbackVideo(lang).then((asset) => {
+            if (asset) state.fallbackVideoByLang[lang] = asset;
+            return asset;
+        });
+        fallbackVideoCache.set(lang, p);
+        return p;
     }
 
     function getEffectiveTop(res) {
@@ -75,6 +81,15 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
             return state.liveRunStats.blendedTopPct;
         }
         return res.topPercent;
+    }
+
+    function getLiveRankLine() {
+        const live = state.liveRunStats;
+        if (!live || !Number.isFinite(live.totalRuns) || live.totalRuns < 500) return '';
+        return fmt(getT().rankLineLive, {
+            rank: live.globalRank.toLocaleString(),
+            total: live.totalRuns.toLocaleString(),
+        });
     }
 
     function getVsOutcome(res) {
@@ -87,15 +102,6 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         return { kind: 'tie', mine, theirs, diff: 0 };
     }
 
-    function getVsSummaryText(res) {
-        const vs = getVsOutcome(res);
-        if (!vs) return '';
-        const t = getT();
-        if (vs.kind === 'win') return `${t.vsWinTitle} · ${fmt(t.vsWinSub, { diff: vs.diff })}`;
-        if (vs.kind === 'lose') return `${t.vsLoseTitle} · ${fmt(t.vsLoseSub, { diff: vs.diff })}`;
-        return `${t.vsTieTitle} · ${fmt(t.vsTieSub, { mine: vs.mine })}`;
-    }
-
     function getDuelUrl(res) {
         return buildLocalizedShareUrl({
             lang: state.lang,
@@ -104,30 +110,16 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         });
     }
 
-    function getAdaptiveHook(res) {
+    /**
+     * Public SNS copy: Wordle-grade 2-line zero-cringe flex (NEVER mentions sender/challenger!)
+     */
+    function buildPublicShareBody(res) {
         const t = getT();
-        const arch = t.archetypes[res.archetypeKey] || t.archetypes.balanced_tactician;
         const effTop = getEffectiveTop(res);
-        const hookTpl = res.brainAge <= 24
-            ? t.shareHookElite
-            : (res.brainAge <= 36 ? t.shareHookMid : t.shareHookShock);
-        return fmt(hookTpl, { age: res.brainAge, top: effTop, arch: arch.name });
-    }
-
-    function buildShareBody(res) {
-        const t = getT();
-        const vs = getVsOutcome(res);
-        const lines = [getAdaptiveHook(res)];
-        if (vs && vs.kind === 'win') {
-            lines.push(fmt(t.shareWinLine, { diff: vs.diff, mine: vs.mine, theirs: vs.theirs }));
-        }
-        lines.push(
-            `⚡ ${buildEmojiMeter(res.scores.reaction, '🟩')}`,
-            `👁️ ${buildEmojiMeter(res.scores.color, '🟪')}`,
-            `🧩 ${buildEmojiMeter(res.scores.memory, '🟦')}`,
-            t.shareCta,
-        );
-        return lines.join('\n');
+        return [
+            fmt(t.shareLine1, { age: res.brainAge, top: effTop }),
+            `⚡${buildEmojiMeter(res.scores.reaction, '🟩')} 👁️${buildEmojiMeter(res.scores.color, '🟪')} 🧩${buildEmojiMeter(res.scores.memory, '🟦')}`,
+        ].join('\n');
     }
 
     function showToast(msg) {
@@ -138,28 +130,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         state.toastTimer = setTimeout(() => {
             state.toastTimer = null;
             toast.classList.add('hidden');
-        }, 2800);
-    }
-
-    function updateUnifiedShareIndicator() {
-        const t = getT();
-        const subEl = $('unifiedShareSub');
-        const pillEl = $('unifiedVideoPill');
-        if (!subEl || !pillEl) return;
-
-        if (state.cachedVideoAsset && state.cachedVideoAsset.blob) {
-            subEl.textContent = t.btnUnifiedSubReady;
-            pillEl.textContent = 'MP4 ✓';
-            pillEl.classList.add('ready');
-        } else if (state.videoJob) {
-            subEl.textContent = t.btnUnifiedSubPrep;
-            pillEl.textContent = 'AUTO';
-            pillEl.classList.remove('ready');
-        } else {
-            subEl.textContent = t.btnUnifiedSubCard;
-            pillEl.textContent = 'CARD';
-            pillEl.classList.remove('ready');
-        }
+        }, 2600);
     }
 
     function cancelBackgroundVideo() {
@@ -167,65 +138,64 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
             state.videoJob.cancel();
             state.videoJob = null;
         }
-        videoProgressPct = 0;
     }
 
-    function attachLiveVideoPreview(asset) {
-        const player = $('videoPreviewPlayer');
-        const canvas = $('videoPreviewCanvas');
-        if (!player || !asset || !asset.blob) return;
-        revokePreviewUrl();
-        previewObjUrl = URL.createObjectURL(asset.blob);
-        player.src = previewObjUrl;
-        player.classList.remove('hidden');
-        if (canvas) canvas.classList.add('hidden');
-        player.play().catch(() => {});
+    function playLoopingReelVideo(asset) {
+        const vid = $('liveReelVideo');
+        const cv = $('liveReelCanvas');
+        if (!vid || !asset || !asset.blob) return;
+        revokeReelVideo();
+        reelObjUrl = URL.createObjectURL(asset.blob);
+        vid.src = reelObjUrl;
+        vid.classList.remove('hidden');
+        if (cv) cv.classList.add('hidden');
+        vid.play().catch(() => {
+            // If autoplay blocked, keep final crisp canvas visible cleanly
+            vid.classList.add('hidden');
+            if (cv) cv.classList.remove('hidden');
+        });
     }
 
     /**
-     * Silently pre-renders the player's personalized 9:16 MP4 video onto the non-display:none
-     * offscreen #bgRecCanvas so iOS Safari/WebKit captureStream works reliably!
+     * Launches live explosive 5s animation directly onto the visible Result Card (#liveReelCanvas)
+     * while simultaneously recording it via #bgRecCanvas into a real looping MP4/WebM!
      */
-    function startBackgroundAutoVideo(res) {
+    function startLiveExplosiveReel(res) {
         cancelBackgroundVideo();
+        ensureFallbackPreloaded(state.lang);
+
         const recCanvas = $('bgRecCanvas');
-        if (!canRecordCanvasVideo(recCanvas)) {
-            updateUnifiedShareIndicator();
-            return;
+        const liveCanvas = $('liveReelCanvas');
+        const badge = $('reelStatusBadge');
+        if (badge) {
+            badge.textContent = getT().reelBadgeLive;
+            badge.classList.remove('ready');
         }
 
         const effRes = { ...res, topPercent: getEffectiveTop(res) };
         const duelUrl = getDuelUrl(res);
         const cacheKey = `${state.lang}:${effRes.brainAge}:${effRes.topPercent}:${state.r2ClearedLevel}:${state.r3ClearedLevel}`;
         if (state.cachedVideoKey === cacheKey && state.cachedVideoAsset && state.cachedVideoAsset.blob) {
-            updateUnifiedShareIndicator();
+            playLoopingReelVideo(state.cachedVideoAsset);
+            if (badge) {
+                badge.textContent = getT().reelBadgeMp4;
+                badge.classList.add('ready');
+            }
             return;
         }
 
-        videoProgressPct = 0;
+        revokeReelVideo();
         const job = recordShareVideo({
             canvasEl: recCanvas,
+            mirrorCanvasEl: liveCanvas,
             result: effRes,
             lang: state.lang,
             duelUrl,
             colorLv: state.r2ClearedLevel,
             memLv: state.r3ClearedLevel,
-            vsSummary: getVsSummaryText(res),
-            onProgress: (pct) => {
-                videoProgressPct = pct;
-                if (!$('videoModal').classList.contains('hidden')) {
-                    $('videoStatus').textContent = fmt(getT().videoGenerating, { pct });
-                    $('videoProgressFill').style.width = `${pct}%`;
-                    const pvCanvas = $('videoPreviewCanvas');
-                    if (pvCanvas && !pvCanvas.classList.contains('hidden')) {
-                        const pCtx = pvCanvas.getContext('2d');
-                        if (pCtx) pCtx.drawImage(recCanvas, 0, 0, pvCanvas.width, pvCanvas.height);
-                    }
-                }
-            },
+            liveRankLine: getLiveRankLine(),
         });
         state.videoJob = job;
-        updateUnifiedShareIndicator();
 
         job.promise.then((asset) => {
             if (state.videoJob !== job) return;
@@ -233,121 +203,67 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
             if (asset && asset.blob) {
                 state.cachedVideoKey = cacheKey;
                 state.cachedVideoAsset = asset;
-                videoProgressPct = 100;
-                if (!$('videoModal').classList.contains('hidden')) {
-                    attachLiveVideoPreview(asset);
-                    $('videoStatus').textContent = getT().videoReady;
-                    $('videoProgressFill').style.width = '100%';
-                    $('videoShareBtn').disabled = false;
-                    $('videoDownloadBtn').disabled = false;
+                playLoopingReelVideo(asset);
+                if (badge) {
+                    badge.textContent = getT().reelBadgeMp4;
+                    badge.classList.add('ready');
+                }
+            } else {
+                // Live MediaRecorder unavailable: keep crisp explosive canvas + fallback MP4 ready for share!
+                if (badge && state.fallbackVideoByLang[state.lang]) {
+                    badge.textContent = getT().reelBadgeMp4;
+                    badge.classList.add('ready');
                 }
             }
-            updateUnifiedShareIndicator();
         });
     }
 
-    function renderLiveGlobalRank(live) {
-        const rankLine = $('liveRankLine');
-        if (!live || !Number.isFinite(live.totalRuns) || live.totalRuns < 500) {
-            rankLine.classList.add('hidden');
-            return;
-        }
-        rankLine.textContent = fmt(getT().rankLineLive, {
-            rank: live.globalRank.toLocaleString(),
-            total: live.totalRuns.toLocaleString(),
-        });
-        rankLine.classList.remove('hidden');
+    function getBestReadyVideoAsset() {
+        if (state.cachedVideoAsset && state.cachedVideoAsset.blob) return state.cachedVideoAsset;
+        if (state.fallbackVideoByLang[state.lang]) return state.fallbackVideoByLang[state.lang];
+        return null;
     }
 
-    function renderResult(res, { animate = true, isNewBest = false } = {}) {
+    function renderResult(res, { animate = true } = {}) {
         const t = getT();
-        const arch = t.archetypes[res.archetypeKey] || t.archetypes.balanced_tactician;
-        const effTop = getEffectiveTop(res);
-        const tier = getTierMeta(effTop);
-
-        const card = $('holoCard');
-        card.classList.remove('reveal-slam');
-        if (animate) {
-            void card.offsetWidth;
-            card.classList.add('reveal-slam');
-        }
-
-        const chip = $('resTierChip');
-        chip.className = `tier-tag ${tier.cls}${animate ? ' stamp-in' : ''}`;
-        chip.textContent = isNewBest ? `${tier.code} · ${t.newBestTag}` : tier.code;
-
-        $('resAgeUnit').textContent = t.ageUnit;
-        $('resTopBadge').textContent = fmt(t.topBadge, { top: effTop });
-        $('resArchBadge').textContent = arch.name;
-        $('resArchDesc').textContent = arch.desc;
-
-        if (state.ageAnimRaf) cancelAnimationFrame(state.ageAnimRaf);
-        if (animate) {
-            const startAge = Math.min(72, res.brainAge + 16);
-            const t0 = performance.now();
-            const stepAge = (now) => {
-                const p = Math.min(1, (now - t0) / 480);
-                const ease = 1 - Math.pow(1 - p, 3);
-                $('resAge').textContent = String(Math.round(startAge - (startAge - res.brainAge) * ease));
-                if (p < 1) state.ageAnimRaf = requestAnimationFrame(stepAge);
-                else state.ageAnimRaf = null;
-            };
-            state.ageAnimRaf = requestAnimationFrame(stepAge);
-        } else {
-            $('resAge').textContent = String(res.brainAge);
-        }
-
-        const g1 = pickConsumerGrade(t.reflexGrades, res.scores.reaction);
-        const g2 = `${state.r2ClearedLevel > 0 ? `LV.${state.r2ClearedLevel} · ` : ''}${pickConsumerGrade(t.colorGrades, res.scores.color)}`;
-        const g3 = `${state.r3ClearedLevel > 0 ? `LV.${state.r3ClearedLevel} · ` : ''}${pickConsumerGrade(t.memGrades, res.scores.memory)}`;
-
-        $('resRtVal').textContent = g1;
-        $('resDeVal').textContent = g2;
-        $('resMemVal').textContent = g3;
-
-        $('resRtPct').textContent = fmt(t.topBadge, { top: Math.max(1, 100 - res.scores.reaction) });
-        $('resDePct').textContent = fmt(t.topBadge, { top: Math.max(1, 100 - res.scores.color) });
-        $('resMemPct').textContent = fmt(t.topBadge, { top: Math.max(1, 100 - res.scores.memory) });
-
-        requestAnimationFrame(() => {
-            $('barRt').style.width = `${Math.max(8, res.scores.reaction)}%`;
-            $('barDe').style.width = `${Math.max(8, res.scores.color)}%`;
-            $('barMem').style.width = `${Math.max(8, res.scores.memory)}%`;
-        });
-
         const vs = getVsOutcome(res);
         const vsCard = $('vsBattleCard');
+        const replyBtn = $('vsReplyBtn');
         const sep = t.ageSep || '';
+
         if (vs) {
             vsCard.className = `vs-card ${vs.kind}`;
             $('vsMyAge').textContent = `${vs.mine}${sep}${t.ageUnit}`;
             $('vsFriendAge').textContent = `${vs.theirs}${sep}${t.ageUnit}`;
             if (vs.kind === 'win') {
-                $('vsVerdictTitle').textContent = t.vsWinTitle;
-                $('vsVerdictSub').textContent = fmt(t.vsWinSub, { diff: vs.diff });
-                $('unifiedShareTitle').textContent = t.btnUnifiedWin;
+                $('vsVerdictTitle').textContent = fmt(t.vsWinTitle, { diff: vs.diff });
+                replyBtn.textContent = t.vsReplyBtn;
+                replyBtn.classList.remove('hidden');
             } else if (vs.kind === 'lose') {
-                $('vsVerdictTitle').textContent = t.vsLoseTitle;
-                $('vsVerdictSub').textContent = fmt(t.vsLoseSub, { diff: vs.diff });
-                $('unifiedShareTitle').textContent = t.btnUnifiedShare;
+                $('vsVerdictTitle').textContent = fmt(t.vsLoseTitle, { diff: vs.diff });
+                replyBtn.classList.add('hidden');
             } else {
-                $('vsVerdictTitle').textContent = t.vsTieTitle;
-                $('vsVerdictSub').textContent = fmt(t.vsTieSub, { mine: vs.mine });
-                $('unifiedShareTitle').textContent = t.btnUnifiedShare;
+                $('vsVerdictTitle').textContent = fmt(t.vsTieTitle, { mine: vs.mine });
+                replyBtn.classList.add('hidden');
             }
         } else {
             vsCard.className = 'vs-card hidden';
-            $('unifiedShareTitle').textContent = t.btnUnifiedShare;
+            replyBtn.classList.add('hidden');
         }
 
         $('methodBody').textContent = t.methodBody;
-        startBackgroundAutoVideo(res);
+        if (animate || !state.cachedVideoAsset) {
+            startLiveExplosiveReel(res);
+        } else {
+            playLoopingReelVideo(state.cachedVideoAsset);
+        }
     }
 
     function finishAllRounds() {
         clearTimers({ keepFx: true });
         cancelBackgroundVideo();
-        revokePreviewUrl();
+        revokeReelVideo();
+
         const medRt = Math.round(median(state.r1Trials));
         const result = evaluatePerformance({
             reactionMs: medRt,
@@ -360,9 +276,9 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         state.cachedVideoKey = '';
         state.cachedVideoAsset = null;
         state.lastIsNewBest = savePersonalBest(result.brainAge);
+        ensureFallbackPreloaded(state.lang);
 
         showScreen('screenResult');
-        $('liveRankLine').classList.add('hidden');
 
         const reqId = ++state.submitSeq;
         submitAnonymousRun({
@@ -381,220 +297,104 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
             state.liveRunStats = live;
             state.globalStats = { ...(state.globalStats || {}), totalRuns: live.totalRuns };
             renderLiveCounter();
-            if (live.calibrationMode !== 'scientific_prior' && Number.isFinite(live.blendedTopPct)) {
-                $('resTopBadge').textContent = fmt(getT().topBadge, { top: live.blendedTopPct });
-                const tier = getTierMeta(live.blendedTopPct);
-                const chip = $('resTierChip');
-                chip.className = `tier-tag ${tier.cls}`;
-                chip.textContent = state.lastIsNewBest ? `${tier.code} · ${getT().newBestTag}` : tier.code;
-                // If blended percentile changed after reveal started, refresh cached auto-video cleanly
-                if (live.blendedTopPct !== prevTop && !state.scanTimer) {
-                    state.cachedVideoKey = '';
-                    state.cachedVideoAsset = null;
-                    startBackgroundAutoVideo(result);
-                }
+            if (live.calibrationMode !== 'scientific_prior' && Number.isFinite(live.blendedTopPct) && live.blendedTopPct !== prevTop && !state.scanTimer) {
+                state.cachedVideoKey = '';
+                state.cachedVideoAsset = null;
+                startLiveExplosiveReel(result);
             }
-            renderLiveGlobalRank(live);
         });
 
         const overlay = $('resScanOverlay');
         overlay.classList.remove('hidden');
         playTone(340, 0.14, 'sine', 0.04, 0);
-        playTone(520, 0.14, 'sine', 0.04, 0.22);
+        playTone(520, 0.14, 'sine', 0.04, 0.2);
 
         state.scanTimer = setTimeout(() => {
             state.scanTimer = null;
             if (!$('screenResult').classList.contains('active')) return;
             overlay.classList.add('hidden');
-            renderResult(result, { animate: true, isNewBest: state.lastIsNewBest });
-            if (state.liveRunStats) renderLiveGlobalRank(state.liveRunStats);
+            renderResult(result, { animate: true });
             playRevealFanfare();
             const vs = getVsOutcome(result);
             if (result.topPercent <= 48 || state.lastIsNewBest || (vs && vs.kind === 'win')) {
-                fireConfetti(vs && vs.kind === 'win' ? 80 : 60);
+                fireConfetti(vs && vs.kind === 'win' ? 84 : 62);
             }
-        }, 650);
+        }, 550);
     }
 
-    function buildPngCardData(res) {
-        const duelUrl = getDuelUrl(res);
-        const liveLine = !$('liveRankLine').classList.contains('hidden') ? $('liveRankLine').textContent : '';
-        const cardRes = { ...res, topPercent: getEffectiveTop(res) };
-        const dataUrl = renderResultCardDataUrl(cardRes, state.lang, {
-            duelUrl,
-            liveRankLine: liveLine,
-            colorLv: state.r2ClearedLevel,
-            memLv: state.r3ClearedLevel,
-            vsSummary: getVsSummaryText(res),
-        });
-        return { dataUrl, duelUrl };
-    }
-
-    async function handleUnifiedShare() {
+    async function handleSnsClick(platform) {
         if (!state.lastResult) return;
         const t = getT();
-        const text = buildShareBody(state.lastResult);
+        const text = buildPublicShareBody(state.lastResult);
         const url = getDuelUrl(state.lastResult);
-        const title = getAdaptiveHook(state.lastResult);
+        const title = fmt(t.shareLine1, { age: state.lastResult.brainAge, top: getEffectiveTop(state.lastResult) });
 
-        // 1. Auto-generated MP4 video ready -> share MP4 + adaptive psychology copy + exact-age link together!
-        if (state.cachedVideoAsset && state.cachedVideoAsset.blob) {
-            const outcome = await shareOrDownloadVideo(state.cachedVideoAsset, {
-                title,
-                text,
-                url,
-                forceDownload: false,
-                onSaved: async () => {
-                    const ok = await copyTextSilent(`${text}\n${url}`);
-                    showToast(ok ? t.videoSavedToast : t.videoDownloadBtn);
-                },
-            });
-            if (outcome === 'shared' || outcome === 'downloaded' || outcome === 'cancelled') return;
+        // 1. Copy Link button: pure clean copy (no unwanted video download!)
+        if (platform === 'copy') {
+            const ok = await copyTextSilent(`${text}\n${url}`);
+            if (ok) showToast(t.copiedToast);
+            return;
         }
 
-        // 2. Synchronous PNG File creation (ZERO await before navigator.share -> preserves iOS UserActivation!)
-        const { dataUrl } = buildPngCardData(state.lastResult);
-        const file = dataUrlToFile(dataUrl, `neuro20-${state.lang}-${state.lastResult.brainAge}.png`, 'image/png');
+        // Grab personal recorded MP4 OR pre-rendered localized explosive MP4 synchronously!
+        const videoAsset = getBestReadyVideoAsset();
+
+        // 2. Native / Kakao / App Share button: tries OS share sheet with MP4 video + 2-line text + link!
+        if (platform === 'native') {
+            if (videoAsset) {
+                const outcome = await shareVideoNatively(videoAsset, { title, text, url });
+                if (outcome === 'shared' || outcome === 'cancelled') return;
+                // Desktop / unsupported native file share: auto-save explosive MP4 + copy 2-line flex!
+                triggerVideoDownload(videoAsset, `neuro20-${state.lang}-${state.lastResult.brainAge}.mp4`);
+                await copyTextSilent(`${text}\n${url}`);
+                showToast(t.videoDropToast);
+                return;
+            }
+            await triggerSnsShare('native', { title, text, url, lang: state.lang, onCopied: () => showToast(t.copiedToast) });
+            return;
+        }
+
+        // 3. Direct SNS buttons (X · Threads · LINE/WhatsApp):
+        //    - Open direct pre-filled composer cleanly on both mobile & PC (no mobile download popup hijack!)
+        //    - On Desktop PC only, also auto-save ready explosive MP4 for instant 0-second drag-and-drop!
+        triggerSnsShare(platform, { title, text, url, lang: state.lang, onCopied: () => showToast(t.copiedToast) });
+        if (state.device === 'pc' && videoAsset) {
+            triggerVideoDownload(videoAsset, `neuro20-${state.lang}-${state.lastResult.brainAge}.mp4`);
+            showToast(t.videoDropToast);
+        }
+    }
+
+    async function handlePrivateFriendWinReply() {
+        if (!state.lastResult) return;
+        const vs = getVsOutcome(state.lastResult);
+        if (!vs || vs.kind !== 'win') return;
+        const t = getT();
+        const text = fmt(t.vsReplyText, { mine: vs.mine, theirs: vs.theirs });
+        const url = getDuelUrl(state.lastResult);
+        const videoAsset = getBestReadyVideoAsset();
+
+        if (videoAsset) {
+            const outcome = await shareVideoNatively(videoAsset, { title: text, text, url });
+            if (outcome === 'shared' || outcome === 'cancelled') return;
+        }
         if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
             try {
-                if (!navigator.canShare || navigator.canShare({ files: [file] })) {
-                    await navigator.share({ title, text: `${text}\n${url}`, files: [file] });
-                    return;
-                }
+                await navigator.share({ title: text, text, url });
+                return;
             } catch (err) {
                 if (err && err.name === 'AbortError') return;
             }
         }
-
-        // Desktop fallback: download HD card + copy full viral text & exact-age URL in 1 click
-        const a = document.createElement('a');
-        a.href = dataUrl;
-        a.download = file.name;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        const copied = await copyTextSilent(`${text}\n${url}`);
-        showToast(copied ? t.videoFallbackToast : t.videoDownloadBtn);
-    }
-
-    function openVideoPreviewModal() {
-        if (!state.lastResult) return;
-        const t = getT();
-        const recCanvas = $('bgRecCanvas');
-        if (!canRecordCanvasVideo(recCanvas)) {
-            handleUnifiedShare();
-            return;
-        }
-
-        $('videoModal').classList.remove('hidden');
-        $('videoCloseX').focus();
-        const shareBtn = $('videoShareBtn');
-        const dlBtn = $('videoDownloadBtn');
-        const statusEl = $('videoStatus');
-        const fillEl = $('videoProgressFill');
-        const pvCanvas = $('videoPreviewCanvas');
-
-        if (state.cachedVideoAsset && state.cachedVideoAsset.blob) {
-            attachLiveVideoPreview(state.cachedVideoAsset);
-            statusEl.textContent = t.videoReady;
-            fillEl.style.width = '100%';
-            shareBtn.disabled = false;
-            dlBtn.disabled = false;
-        } else {
-            revokePreviewUrl();
-            if (pvCanvas) pvCanvas.classList.remove('hidden');
-            shareBtn.disabled = true;
-            dlBtn.disabled = true;
-            statusEl.textContent = fmt(t.videoGenerating, { pct: videoProgressPct });
-            fillEl.style.width = `${videoProgressPct}%`;
-            if (!state.videoJob) startBackgroundAutoVideo(state.lastResult);
-        }
-    }
-
-    function closeVideoModalOnly() {
-        revokePreviewUrl();
-        const wasOpen = !$('videoModal').classList.contains('hidden');
-        $('videoModal').classList.add('hidden');
-        if (wasOpen && $('unifiedShareBtn')) $('unifiedShareBtn').focus();
-    }
-
-    function bindHoloTilt() {
-        const card = $('holoCard');
-        const sheen = $('holoSheen');
-        if (!card || !sheen) return;
-
-        const handleMove = (clientX, clientY) => {
-            const r = card.getBoundingClientRect();
-            if (r.width === 0 || r.height === 0) return;
-            const px = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
-            const py = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
-            card.style.transform = `rotateX(${((0.5 - py) * 9).toFixed(2)}deg) rotateY(${((px - 0.5) * 10).toFixed(2)}deg)`;
-            sheen.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
-            sheen.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
-        };
-        const reset = () => {
-            card.style.transform = 'rotateX(0deg) rotateY(0deg)';
-            sheen.style.setProperty('--mx', '50%');
-            sheen.style.setProperty('--my', '30%');
-        };
-        card.addEventListener('pointermove', (e) => handleMove(e.clientX, e.clientY));
-        card.addEventListener('pointerleave', reset);
+        const ok = await copyTextSilent(`${text}\n${url}`);
+        if (ok) showToast(t.replyCopiedToast);
     }
 
     function bindResultListeners() {
-        bindHoloTilt();
-        $('unifiedShareBtn').addEventListener('click', handleUnifiedShare);
-        $('previewReelBtn').addEventListener('click', openVideoPreviewModal);
-        $('videoCloseX').addEventListener('click', closeVideoModalOnly);
-        $('videoModal').addEventListener('click', (e) => {
-            if (e.target === $('videoModal')) closeVideoModalOnly();
-        });
-        $('videoShareBtn').addEventListener('click', () => {
-            if (!state.lastResult || !state.cachedVideoAsset) return;
-            const text = buildShareBody(state.lastResult);
-            const url = getDuelUrl(state.lastResult);
-            shareOrDownloadVideo(state.cachedVideoAsset, {
-                title: getAdaptiveHook(state.lastResult),
-                text,
-                url,
-                forceDownload: false,
-                onSaved: async () => {
-                    const ok = await copyTextSilent(`${text}\n${url}`);
-                    const msg = ok ? getT().videoSavedToast : getT().videoDownloadBtn;
-                    $('videoStatus').textContent = `✓ ${msg}`;
-                    showToast(msg);
-                },
-            });
-        });
-        $('videoDownloadBtn').addEventListener('click', () => {
-            if (!state.lastResult || !state.cachedVideoAsset) return;
-            const text = buildShareBody(state.lastResult);
-            const url = getDuelUrl(state.lastResult);
-            shareOrDownloadVideo(state.cachedVideoAsset, {
-                title: 'Neuro20',
-                text: '',
-                url: '',
-                forceDownload: true,
-                onSaved: async () => {
-                    const ok = await copyTextSilent(`${text}\n${url}`);
-                    const msg = ok ? getT().videoSavedToast : getT().videoDownloadBtn;
-                    $('videoStatus').textContent = `✓ ${msg}`;
-                    showToast(msg);
-                },
-            });
-        });
-
+        ensureFallbackPreloaded(state.lang);
+        $('vsReplyBtn').addEventListener('click', handlePrivateFriendWinReply);
         for (const btn of document.querySelectorAll('.sns-btn')) {
             btn.addEventListener('click', () => {
-                if (!state.lastResult) return;
-                const platform = btn.getAttribute('data-sns');
-                triggerSnsShare(platform, {
-                    title: getAdaptiveHook(state.lastResult),
-                    text: buildShareBody(state.lastResult),
-                    url: getDuelUrl(state.lastResult),
-                    lang: state.lang,
-                    onCopied: () => showToast(getT().copiedToast),
-                });
+                handleSnsClick(btn.getAttribute('data-sns'));
             });
         }
     }
@@ -602,8 +402,8 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
     return {
         finishAllRounds,
         renderResult,
-        renderLiveGlobalRank,
-        closeVideoStudio: () => { cancelBackgroundVideo(); closeVideoModalOnly(); },
+        ensureFallbackPreloaded,
+        closeVideoStudio: () => { cancelBackgroundVideo(); revokeReelVideo(); },
         bindResultListeners,
     };
 }

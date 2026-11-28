@@ -85,6 +85,7 @@ const state = {
     videoJob: null,
     cachedVideoKey: '',
     cachedVideoAsset: null,
+    fallbackVideoByLang: {},
 };
 
 const $ = (id) => document.getElementById(id);
@@ -200,12 +201,12 @@ function renderLangBar() {
             state.lang = code;
             state.cachedVideoKey = '';
             state.cachedVideoAsset = null;
+            resultCtrl.ensureFallbackPreloaded(code);
             applyI18n();
             if ($('screenIntro').classList.contains('active')) renderIntroContent(state.pendingRound);
             else if ($('screenR1').classList.contains('active')) updateR1TargetPin();
             else if (state.lastResult && $('screenResult').classList.contains('active')) {
-                resultCtrl.renderResult(state.lastResult, { animate: false, isNewBest: state.lastIsNewBest });
-                if (state.liveRunStats) resultCtrl.renderLiveGlobalRank(state.liveRunStats);
+                resultCtrl.renderResult(state.lastResult, { animate: true });
             }
         });
         bar.appendChild(btn);
@@ -227,12 +228,10 @@ function applyI18n() {
     $('soundToggle').setAttribute('aria-pressed', String(soundOn));
 
     if (state.challenger) {
-        $('challengerKicker').textContent = t.challengerKicker;
-        $('challengerTitle').textContent = fmt(t.challengerTitle, { age: state.challenger.brainAge });
-        $('challengerSub').textContent = t.challengerSub;
-        $('challengerCard').classList.remove('hidden');
+        $('challengerPillText').textContent = fmt(t.challengerPill, { age: state.challenger.brainAge });
+        $('challengerPill').classList.remove('hidden');
     } else {
-        $('challengerCard').classList.add('hidden');
+        $('challengerPill').classList.add('hidden');
     }
 
     renderLiveCounter();
@@ -249,20 +248,14 @@ function renderIntroContent(roundNum) {
     if (roundNum === 1) {
         const cName = getTargetColorName();
         $('introTitle').textContent = fmt(t.intro1Title, { color: cName });
-        $('introDesc').textContent = fmt(t.intro1Desc, { color: cName });
-        $('introMeta').textContent = t.intro1Meta;
         goBtn.style.background = state.targetColor.hex;
         goBtn.style.color = state.targetColor.darkText ? '#05130D' : '#FFFFFF';
     } else if (roundNum === 2) {
         $('introTitle').textContent = t.intro2Title;
-        $('introDesc').textContent = t.intro2Desc;
-        $('introMeta').textContent = t.intro2Meta;
         goBtn.style.background = '';
         goBtn.style.color = '';
     } else {
         $('introTitle').textContent = t.intro3Title;
-        $('introDesc').textContent = t.intro3Desc;
-        $('introMeta').textContent = t.intro3Meta;
         goBtn.style.background = '';
         goBtn.style.color = '';
     }
@@ -734,6 +727,10 @@ function init() {
         resultCtrl.closeVideoStudio();
         showScreen('screenLanding');
     });
+    $('dismissChallengerBtn').addEventListener('click', () => {
+        state.challenger = null;
+        applyI18n();
+    });
     $('startBtn').addEventListener('click', () => {
         unlockAudio();
         showRoundIntro(1);
@@ -755,10 +752,6 @@ function init() {
     });
 
     window.addEventListener('keydown', (e) => {
-        if (e.code === 'Escape' && !$('videoModal').classList.contains('hidden')) {
-            resultCtrl.closeVideoStudio();
-            return;
-        }
         if (e.code === 'Space' && !e.repeat) {
             if ($('screenR1').classList.contains('active')) {
                 e.preventDefault();
