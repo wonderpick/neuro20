@@ -369,4 +369,12 @@ test('N20-13 (v7.0 High-Speed R1 + Full-Screen VS Duel + Same-Community Victory 
     assert.ok(stubSample.includes("q.get('src')"), 'Redirect stubs must forward ?src= parameter');
     const thIntent = buildSnsIntent('threads', { text: 'Top 10%', url: kakaoUrl, lang: 'ko' });
     assert.ok(thIntent.url.includes('&url='), 'Threads intent must pass url= separately for rich OG card preview');
+
+    // 12 culturally localized archetypes across all 5 languages + zero "올라운더" mismatch on bottom-tier scores
+    assert.equal(Object.keys(I18N.ko.archetypes).length, 12);
+    const failedAll = evaluatePerformance({ reactionMs: 840, bestDeltaE: null, memorySpan: 0, memoryLevel: 0, refreshHz: 60 });
+    assert.equal(failedAll.archetypeKey, 'zen_baby', 'Bottom-tier 99% score must get zen_baby instead of balanced_tactician');
+    const colorOnly = evaluatePerformance({ reactionMs: 530, bestDeltaE: 1.4, memorySpan: 6, memoryLevel: 7, refreshHz: 60 });
+    assert.equal(colorOnly.archetypeKey, 'chromatic_hawk');
+    assert.equal(I18N.ko.archetypes.chromatic_hawk.name, '인간 포토샵');
 });

@@ -193,14 +193,20 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
     }
 
+    function getArchetypeName(res) {
+        const t = getT();
+        const arch = (t.archetypes && t.archetypes[res.archetypeKey]) || t.archetypes.balanced_tactician;
+        return arch ? arch.name : '';
+    }
+
     /**
-     * Public SNS copy: Front-loads "Top N%" bragging hook + 3-round levels!
+     * Public SNS copy: Front-loads "Top N% · Viral Archetype" bragging hook + 3-round levels!
      */
     function buildPublicShareBody(res) {
         const t = getT();
         const effTop = getEffectiveTop(res);
         return [
-            fmt(t.shareLine1, { age: res.brainAge, top: effTop }),
+            fmt(t.shareLine1, { age: res.brainAge, top: effTop, arch: getArchetypeName(res) }),
             fmt(t.shareLine2, { r1: state.r1ClearedLevel, r2: state.r2ClearedLevel, r3: state.r3ClearedLevel }),
         ].join('\n');
     }
@@ -362,7 +368,7 @@ export function createResultController({ state, getT, showScreen, clearTimers, r
         const text = buildPublicShareBody(state.lastResult);
         const srcTag = platform === 'messenger' ? ((state.lang === 'ko' || state.lang === 'ja') ? 'line' : 'wa') : platform;
         const url = getDuelUrl(state.lastResult, srcTag);
-        const title = fmt(t.shareLine1, { age: state.lastResult.brainAge, top: effTop });
+        const title = fmt(t.shareLine1, { age: state.lastResult.brainAge, top: effTop, arch: getArchetypeName(state.lastResult) });
 
         // 1. Copy Link
         if (platform === 'copy') {

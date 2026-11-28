@@ -353,11 +353,31 @@ export function evaluatePerformance({ reactionMs, bestDeltaE, memorySpan, memory
     // Perceptual Speed & Working-Memory Age Estimate (18..72; P50 = 38 yrs, TOP 10% = 27 yrs, TOP 1% = 19 yrs)
     const brainAge = Math.round(clamp(38 - stdZ * 8.2, 18, 72));
 
+    // 12-Type 3D Cognitive Archetype Classifier (Reaction x Color x Memory x Overall Tier)
     let archetypeKey = 'balanced_tactician';
-    if (stdZ >= 1.45) archetypeKey = 'apex_sensor';
-    else if (zRt >= zColor + 0.35 && zRt >= zMem + 0.35) archetypeKey = 'reflex_sprinter';
-    else if (zColor >= zRt + 0.35 && zColor >= zMem + 0.35) archetypeKey = 'chromatic_hawk';
-    else if (zMem >= zRt + 0.35 && zMem >= zColor + 0.35) archetypeKey = 'matrix_architect';
+    if (topPercent <= 5 || stdZ >= 1.65) {
+        archetypeKey = 'apex_sensor';
+    } else if (topPercent >= 85) {
+        archetypeKey = 'zen_baby';
+    } else if (topPercent >= 60 && zRt < Math.min(zColor, zMem) - 0.35) {
+        archetypeKey = 'sloth_ping';
+    } else if (topPercent >= 63) {
+        archetypeKey = 'low_battery';
+    } else if (zRt >= zColor + 0.42 && zRt >= zMem + 0.42) {
+        archetypeKey = 'reflex_sprinter';
+    } else if (zColor >= zRt + 0.42 && zColor >= zMem + 0.42) {
+        archetypeKey = 'chromatic_hawk';
+    } else if (zMem >= zRt + 0.42 && zMem >= zColor + 0.42) {
+        archetypeKey = 'matrix_architect';
+    } else if (zMem <= Math.min(zRt, zColor) - 0.38) {
+        archetypeKey = 'goldfish_sniper';
+    } else if (zColor <= Math.min(zRt, zMem) - 0.38) {
+        archetypeKey = 'instinct_runner';
+    } else if (zRt <= Math.min(zColor, zMem) - 0.38) {
+        archetypeKey = 'slow_detective';
+    } else if (topPercent <= 30) {
+        archetypeKey = 'hex_elite';
+    }
 
     const bar = (score) => {
         const filled = clamp(Math.round(score / 20), 1, 5);

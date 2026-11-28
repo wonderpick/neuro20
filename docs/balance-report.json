@@ -121,11 +121,18 @@
     }
   },
   "archetypeSharePct": {
-    "balanced_tactician": 31.4,
-    "chromatic_hawk": 24.9,
-    "reflex_sprinter": 24,
-    "matrix_architect": 15,
-    "apex_sensor": 4.6
+    "low_battery": 21.6,
+    "zen_baby": 16.4,
+    "reflex_sprinter": 12.7,
+    "chromatic_hawk": 12.3,
+    "matrix_architect": 7.4,
+    "goldfish_sniper": 6.3,
+    "slow_detective": 4.9,
+    "balanced_tactician": 4.4,
+    "sloth_ping": 4.2,
+    "instinct_runner": 3.9,
+    "apex_sensor": 3.3,
+    "hex_elite": 2.5
   },
   "spotChecks": {
     "cautious_520ms_de4_span6": {
