@@ -1,8 +1,8 @@
 /**
- * Client-side 1080x1350 HD Shareable Result Card Generator (Zero Server Cost)
- * Renders an obsidian precision-lab scorecard localized in the user's detected language.
+ * Client-side 1080x1350 (4:5) Neuro20 v2.0 Neo-Arcade Shareable PNG Result Card
+ * Matches the Zinc-950 Apple Dark Studio UI + Mint-Emerald / Violet / Cyan accents.
  */
-import { fmt } from './i18n.js';
+import { fmt, I18N } from './i18n.js';
 
 function roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
@@ -14,151 +14,181 @@ function roundRect(ctx, x, y, w, h, r) {
     ctx.closePath();
 }
 
-export function renderResultCardDataUrl(result, t, shareUrl = 'wonderpick.github.io/neuro20') {
-    const W = 1080;
-    const H = 1350;
+function getTier(topPercent) {
+    if (topPercent <= 10) return 'TIER S+';
+    if (topPercent <= 25) return 'TIER S';
+    if (topPercent <= 45) return 'TIER A+';
+    if (topPercent <= 68) return 'TIER A';
+    return 'TIER B+';
+}
+
+export function renderResultCardDataUrl(result, lang = 'en') {
+    const t = I18N[lang] || I18N.en;
+    const arch = t.archetypes[result.archetypeKey] || t.archetypes.balanced_tactician;
     const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
+    canvas.width = 1080;
+    canvas.height = 1350;
     const ctx = canvas.getContext('2d');
 
-    // Obsidian gradient backdrop
-    const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#070B14');
-    bg.addColorStop(0.55, '#0B1324');
-    bg.addColorStop(1, '#060913');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, W, H);
+    // Deep Zinc-950 Studio backdrop
+    ctx.fillStyle = '#09090B';
+    ctx.fillRect(0, 0, 1080, 1350);
 
-    // Subtle precision grid
-    ctx.strokeStyle = 'rgba(34, 211, 238, 0.05)';
-    ctx.lineWidth = 1;
-    for (let x = 0; x < W; x += 60) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+    // Subtle studio ambient glows
+    const g1 = ctx.createRadialGradient(200, 180, 20, 200, 180, 520);
+    g1.addColorStop(0, 'rgba(0, 229, 153, 0.22)');
+    g1.addColorStop(1, 'rgba(0, 229, 153, 0)');
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    const g2 = ctx.createRadialGradient(880, 1140, 20, 880, 1140, 520);
+    g2.addColorStop(0, 'rgba(168, 85, 247, 0.20)');
+    g2.addColorStop(1, 'rgba(168, 85, 247, 0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    // Subtle studio dot pattern
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    for (let x = 36; x < 1080; x += 48) {
+        for (let y = 36; y < 1350; y += 48) {
+            ctx.beginPath();
+            ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
     }
-    for (let y = 0; y < H; y += 60) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
-    }
 
-    // Top cyan radial glow
-    const glow = ctx.createRadialGradient(540, 340, 20, 540, 340, 420);
-    glow.addColorStop(0, 'rgba(34, 211, 238, 0.22)');
-    glow.addColorStop(1, 'rgba(34, 211, 238, 0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, W, H);
-
-    // Outer card frame
-    roundRect(ctx, 52, 52, W - 104, H - 104, 34);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+    // Elevated dark-glass chassis card
+    roundRect(ctx, 56, 56, 968, 1238, 42);
+    ctx.fillStyle = 'rgba(20, 20, 25, 0.94)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    const fontStack = '"Segoe UI", system-ui, -apple-system, "Noto Sans KR", "Noto Sans JP", sans-serif';
+    const sans = '"Pretendard Variable", "Pretendard", "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif';
+    const mono = '"JetBrains Mono", Consolas, monospace';
 
-    // Header pill
-    ctx.fillStyle = '#22D3EE';
-    ctx.font = `800 24px ${fontStack}`;
+    // Top row: NEURO20 brand + TIER badge
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#00E599';
+    ctx.beginPath();
+    ctx.arc(118, 134, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FAFAFA';
+    ctx.font = `800 30px ${sans}`;
+    ctx.fillText('NEURO20', 142, 144);
+
+    const tierTxt = getTier(result.topPercent);
+    roundRect(ctx, 796, 108, 174, 52, 14);
+    ctx.fillStyle = 'rgba(0, 229, 153, 0.16)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0, 229, 153, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
     ctx.textAlign = 'center';
-    ctx.fillText('●  NEURO20 · PSYCHOPHYSICS BENCHMARK', W / 2, 134);
+    ctx.fillStyle = '#6EE7B7';
+    ctx.font = `800 24px ${mono}`;
+    ctx.fillText(tierTxt, 883, 142);
 
-    // Label
-    ctx.fillStyle = '#94A3B8';
-    ctx.font = `700 26px ${fontStack}`;
-    ctx.fillText(t.resLabel, W / 2, 208);
+    // Eyebrow
+    ctx.fillStyle = '#A1A1AA';
+    ctx.font = `700 26px ${sans}`;
+    ctx.fillText(t.resLabel, 540, 240, 860);
 
-    // Giant Brain Age Number (dynamically centered across all 5 languages)
-    const ageStr = `${result.brainAge}`;
-    ctx.font = `900 184px ${fontStack}`;
+    // Giant Age + Unit centered dynamically
+    const ageStr = String(result.brainAge);
+    const unitStr = t.ageUnit;
+    ctx.font = `900 208px ${sans}`;
     const ageW = ctx.measureText(ageStr).width;
-    ctx.font = `800 54px ${fontStack}`;
-    const unitW = ctx.measureText(t.ageUnit).width;
+    ctx.font = `800 66px ${sans}`;
+    const unitW = ctx.measureText(unitStr).width;
     const gap = 16;
-    const startX = (W - (ageW + gap + unitW)) / 2;
+    const totalHeroW = ageW + gap + unitW;
+    const startX = 540 - totalHeroW / 2;
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#F8FAFC';
-    ctx.font = `900 184px ${fontStack}`;
-    ctx.fillText(ageStr, startX, 396);
-    ctx.fillStyle = '#34D399';
-    ctx.font = `800 54px ${fontStack}`;
-    ctx.fillText(t.ageUnit, startX + ageW + gap, 386);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `900 208px ${sans}`;
+    ctx.fillText(ageStr, startX, 444);
+
+    ctx.fillStyle = '#00E599';
+    ctx.font = `800 66px ${sans}`;
+    ctx.fillText(unitStr, startX + ageW + gap, 444);
 
     // Top % + Archetype pill
-    const arch = t.archetypes[result.archetypeKey] || t.archetypes.balanced_tactician;
-    const badgeText = `${fmt(t.topBadge, { top: result.topPercent })}  ·  ${arch.name}`;
-    ctx.font = `800 30px ${fontStack}`;
-    const bw = Math.min(860, ctx.measureText(badgeText).width + 72);
-    roundRect(ctx, (W - bw) / 2, 444, bw, 68, 34);
-    ctx.fillStyle = 'rgba(16, 185, 129, 0.16)';
+    const pillText = `${fmt(t.topBadge, { top: result.topPercent })}  ·  ${arch.name}`;
+    ctx.textAlign = 'center';
+    ctx.font = `800 33px ${sans}`;
+    const pillW = Math.min(820, Math.max(430, ctx.measureText(pillText).width + 86));
+    roundRect(ctx, 540 - pillW / 2, 490, pillW, 74, 37);
+    ctx.fillStyle = 'rgba(0, 229, 153, 0.15)';
     ctx.fill();
-    ctx.strokeStyle = '#10B981';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(0, 229, 153, 0.55)';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
     ctx.fillStyle = '#6EE7B7';
-    ctx.textAlign = 'center';
-    ctx.fillText(badgeText, W / 2, 488, bw - 32);
+    ctx.fillText(pillText, 540, 538, pillW - 44);
 
-    // Archetype desc (bounded cleanly via maxWidth, zero character slicing)
-    ctx.fillStyle = '#CBD5E1';
-    ctx.font = `500 26px ${fontStack}`;
-    ctx.fillText(arch.desc, W / 2, 566, W - 180);
+    // Archetype subtitle
+    ctx.fillStyle = '#D4D4D8';
+    ctx.font = `500 27px ${sans}`;
+    ctx.fillText(arch.desc, 540, 616, 860);
 
-    // 3 Metric Bars
-    const deDisp = result.colorUnresolved ? '>15.0' : `${result.metrics.bestDeltaE}`;
+    // 3 Metric Breakdown Cards
+    const deltaLabel = result.colorUnresolved ? '>15.0' : `${result.metrics.bestDeltaE}`;
     const rows = [
-        { label: t.m1Name, val: `${result.metrics.reactionMs} ${t.m1Unit}`, score: result.scores.reaction, color: '#22D3EE' },
-        { label: t.m2Name, val: `ΔE ${deDisp}`, score: result.scores.color, color: '#A78BFA' },
-        { label: t.m3Name, val: `${result.metrics.memorySpan} ${t.m3Unit}`, score: result.scores.memory, color: '#34D399' },
+        { label: t.m1Name, val: `${result.metrics.reactionMs} ${t.m1Unit}`, pct: result.scores.reaction, c1: '#00A86B', c2: '#00E599', txt: '#6EE7B7' },
+        { label: t.m2Name, val: `ΔE ${deltaLabel}`, pct: result.scores.color, c1: '#7C3AED', c2: '#C084FC', txt: '#D8B4FE' },
+        { label: t.m3Name, val: `${result.metrics.memorySpan} ${t.m3Unit}`, pct: result.scores.memory, c1: '#0891B2', c2: '#22D3EE', txt: '#A5F3FC' },
     ];
 
-    let y = 640;
-    for (const row of rows) {
-        roundRect(ctx, 104, y, W - 208, 152, 22);
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+    rows.forEach((row, idx) => {
+        const y = 674 + idx * 162;
+        roundRect(ctx, 108, y, 864, 138, 24);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.2)';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.lineWidth = 2;
         ctx.stroke();
 
         ctx.textAlign = 'left';
-        ctx.fillStyle = '#94A3B8';
-        ctx.font = `700 26px ${fontStack}`;
-        ctx.fillText(row.label, 144, y + 52);
+        ctx.fillStyle = '#E4E4E7';
+        ctx.font = `700 28px ${sans}`;
+        ctx.fillText(row.label, 146, y + 52, 460);
 
         ctx.textAlign = 'right';
-        ctx.fillStyle = '#F8FAFC';
-        ctx.font = `900 38px ${fontStack}`;
-        ctx.fillText(row.val, W - 144, y + 54);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `800 34px ${mono}`;
+        ctx.fillText(row.val, 932, y + 54);
 
         // Bar track
-        roundRect(ctx, 144, y + 84, W - 288, 28, 14);
-        ctx.fillStyle = '#1E293B';
+        roundRect(ctx, 146, y + 82, 786, 20, 10);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
         ctx.fill();
 
-        const fillW = Math.max(36, ((W - 288) * row.score) / 100);
-        roundRect(ctx, 144, y + 84, fillW, 28, 14);
-        ctx.fillStyle = row.color;
+        const fillW = Math.max(40, Math.round((786 * Math.max(6, row.pct)) / 100));
+        roundRect(ctx, 146, y + 82, fillW, 20, 10);
+        const grad = ctx.createLinearGradient(146, 0, 146 + fillW, 0);
+        grad.addColorStop(0, row.c1);
+        grad.addColorStop(1, row.c2);
+        ctx.fillStyle = grad;
         ctx.fill();
 
         ctx.textAlign = 'right';
-        ctx.fillStyle = row.color;
-        ctx.font = `800 22px ${fontStack}`;
-        ctx.fillText(fmt(t.topBadge, { top: Math.max(1, 100 - row.score) }), W - 144, y + 138);
+        ctx.fillStyle = row.txt;
+        ctx.font = `800 21px ${mono}`;
+        ctx.fillText(fmt(t.topBadge, { top: Math.max(1, 100 - row.pct) }), 932, y + 125);
+    });
 
-        y += 176;
-    }
-
-    // Bottom CTA & clean subtle URL
+    // Bottom Viral CTA + Clean URL
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#F8FAFC';
-    ctx.font = `800 34px ${fontStack}`;
-    ctx.fillText(fmt(t.shareCta, { age: result.brainAge }), W / 2, 1212);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `800 34px ${sans}`;
+    ctx.fillText(fmt(t.shareCta, { age: result.brainAge }), 540, 1202, 860);
 
-    ctx.fillStyle = '#38BDF8';
-    ctx.font = `700 24px Consolas, monospace`;
-    ctx.fillText(shareUrl, W / 2, 1262);
+    ctx.fillStyle = '#00E599';
+    ctx.font = `700 25px ${mono}`;
+    ctx.fillText('wonderpick.github.io/neuro20', 540, 1248);
 
     return canvas.toDataURL('image/png');
 }

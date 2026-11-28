@@ -102,3 +102,25 @@ test('N20-06 (L3 Ratchet): Preserves memorySpan=0, marks bestDeltaE=null unresol
     const r240 = evaluatePerformance({ reactionMs: 220, bestDeltaE: 4.9, memorySpan: 5, refreshHz: 240 });
     assert.ok(r60.metrics.calibratedRt < r240.metrics.calibratedRt);
 });
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+test('N20-07 (L3 v2.0 Ratchet): app.js & share-card.js match science.js exact property contracts and ?lang= override', () => {
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    const appSrc = fs.readFileSync(path.join(dir, '..', 'src', 'app.js'), 'utf8');
+    const cardSrc = fs.readFileSync(path.join(dir, '..', 'src', 'share-card.js'), 'utf8');
+
+    // Never drift from science.js return keys (gridSize, baseCss, oddCss, scores.reaction, refreshHz)
+    assert.equal(/\bcfg\.grid\b|\bbaseRgb\b|\boddRgb\b|\bpercentiles\.reflex\b/.test(appSrc), false, 'app.js must not reference stale keys');
+    assert.equal(/\bpercentiles\.reflex\b/.test(cardSrc), false, 'share-card.js must not reference stale percentiles.reflex');
+    assert.ok(appSrc.includes('pair.gridSize') && appSrc.includes('pair.oddCss') && appSrc.includes('pair.baseCss'), 'Round 2 must bind pair.gridSize/baseCss/oddCss');
+    assert.ok(appSrc.includes("params.get('lang')"), 'init() must preserve ?lang= URL query override');
+
+    // Runtime shape verification on generateCalibratedColorPair + evaluatePerformance
+    const pair = generateCalibratedColorPair(0);
+    assert.equal(pair.gridSize, 3);
+    assert.match(pair.baseCss, /^rgb\(\d+,\s*\d+,\s*\d+\)$/);
+    assert.match(pair.oddCss, /^rgb\(\d+,\s*\d+,\s*\d+\)$/);
+});
