@@ -141,8 +141,8 @@ for (let i = 0; i < N; i++) {
         else break;
     }
 
-    // 3) Round 3: Timed 10-level Masked VPT Memory Matrix (3..12 tiles)
-    const memCap = 8.1 - ageDelta * 0.042 + zLatentMem * 1.68;
+    // 3) Round 3: Faster-flash 15-level Masked VPT Memory Matrix (3..17 tiles, shorter showMs & earlier 5x5/6x6/7x7)
+    const memCap = 7.3 - ageDelta * 0.042 + zLatentMem * 1.72;
     let memorySpan = 0;
     for (const lv of MEMORY_LEVELS) {
         const margin = memCap - lv.span;

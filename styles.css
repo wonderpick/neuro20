@@ -926,6 +926,7 @@ body {
 .mem-grid.mg-4 { grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .mem-grid.mg-5 { grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .mem-grid.mg-6 { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.mem-grid.mg-7 { grid-template-columns: repeat(7, 1fr); gap: 5px; }
 
 .mem-cell {
   border: none;
@@ -936,6 +937,7 @@ body {
 }
 
 .mem-grid.mg-6 .mem-cell { border-radius: 9px; }
+.mem-grid.mg-7 .mem-cell { border-radius: 7px; }
 .mem-cell:active { transform: scale(0.91); }
 .mem-cell.lit {
   background: var(--cyan);

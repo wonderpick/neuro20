@@ -132,47 +132,49 @@ test('N20-07 (L3 v2.0 Ratchet): app.js & share-card.js match science.js exact pr
 });
 
 
-test('N20-08 (v3.0 Progression): 12 escalating color levels (3x3->8x8, ΔE 16->1.0) and 10 expanding memory levels (3x3->6x6, 3->12 tiles)', () => {
-    assert.equal(COLOR_LEVELS.length, 12);
+test('N20-08 (v6.5 Unified 15-Level Progression): 15 reflex levels, 15 color levels (3x3->8x8, ΔE 18->1.2) and 15 memory levels (3x3->7x7, 3->17 tiles)', () => {
+    assert.equal(REFLEX_LEVELS.length, 15);
+    assert.equal(COLOR_LEVELS.length, 15);
     assert.equal(COLOR_LEVELS[0].gridSize, 3);
-    assert.equal(COLOR_LEVELS[11].gridSize, 8);
-    assert.equal(COLOR_LEVELS[11].targetDeltaE, 1.0);
+    assert.equal(COLOR_LEVELS[14].gridSize, 8);
+    assert.equal(COLOR_LEVELS[14].targetDeltaE, 1.2);
     for (let i = 1; i < COLOR_LEVELS.length; i++) {
         assert.ok(COLOR_LEVELS[i].targetDeltaE < COLOR_LEVELS[i - 1].targetDeltaE, `Color ΔE must strictly decrease at LV.${i + 1}`);
         assert.ok(COLOR_LEVELS[i].gridSize >= COLOR_LEVELS[i - 1].gridSize, `Color gridSize must be monotonic at LV.${i + 1}`);
     }
 
-    assert.equal(MEMORY_LEVELS.length, 10);
+    assert.equal(MEMORY_LEVELS.length, 15);
     assert.equal(MEMORY_LEVELS[0].span, 3);
-    assert.equal(MEMORY_LEVELS[9].span, 12);
-    assert.equal(MEMORY_LEVELS[9].gridSize, 6);
+    assert.equal(MEMORY_LEVELS[14].span, 17);
+    assert.equal(MEMORY_LEVELS[14].gridSize, 7);
     for (let i = 1; i < MEMORY_LEVELS.length; i++) {
         assert.ok(MEMORY_LEVELS[i].span > MEMORY_LEVELS[i - 1].span, `Memory span must increase at LV.${i + 1}`);
         assert.ok(MEMORY_LEVELS[i].gridSize >= MEMORY_LEVELS[i - 1].gridSize);
+        assert.ok(MEMORY_LEVELS[i].showMs < MEMORY_LEVELS[i - 1].showMs, `Memory flash duration must shorten at LV.${i + 1}`);
     }
 
-    // Codec round-trips new max span (12) and ΔE 1.0 cleanly
-    const god = evaluatePerformance({ reactionMs: 175, bestDeltaE: 1.0, memorySpan: 12, refreshHz: 120 });
+    // Codec round-trips new max span (17) and ΔE 1.2 cleanly
+    const god = evaluatePerformance({ reactionMs: 175, bestDeltaE: 1.2, memorySpan: 17, refreshHz: 120 });
     const tok = encodeChallenge(god);
     const dec = decodeChallenge(tok);
-    assert.deepEqual(dec, { brainAge: god.brainAge, reactionMs: 175, bestDeltaE: 1.0, memorySpan: 12 });
+    assert.deepEqual(dec, { brainAge: god.brainAge, reactionMs: 175, bestDeltaE: 1.2, memorySpan: 17 });
 });
 
 
-test('N20-09 (100K Monte-Carlo Balance Ratchet): Shifted Log-Normal 10-Level Passing-Color RT, OLED Weber-Fechner log-ΔE, timed VPT memory & 1..7 uniform decoy range', () => {
-    const cautious = evaluatePerformance({ reactionMs: 520, bestDeltaE: 4.0, memorySpan: 6, refreshHz: 60 });
-    const avgHuman = evaluatePerformance({ reactionMs: 455, bestDeltaE: 3.1, memorySpan: 7, refreshHz: 60 });
-    const strongMem = evaluatePerformance({ reactionMs: 340, bestDeltaE: 2.0, memorySpan: 9, refreshHz: 120 });
+test('N20-09 (100K Monte-Carlo Balance Ratchet): Shifted Log-Normal 15-Level Passing-Color RT, OLED Weber-Fechner log-ΔE, fast-flash VPT memory & 1..7 uniform decoy range', () => {
+    const cautious = evaluatePerformance({ reactionMs: 590, bestDeltaE: 4.9, memorySpan: 5, refreshHz: 60 });
+    const avgHuman = evaluatePerformance({ reactionMs: 515, bestDeltaE: 3.3, memorySpan: 6, refreshHz: 60 });
+    const strongMem = evaluatePerformance({ reactionMs: 360, bestDeltaE: 1.9, memorySpan: 9, refreshHz: 120 });
 
-    // Cautious 520ms effective RT must NEVER slam into Top 99% cliff
-    assert.ok(100 - cautious.scores.reaction <= 82, `520ms Go/No-Go should be <= Top 82%, got Top ${100 - cautious.scores.reaction}%`);
-    // Midpoint human (455ms eff RT + ΔE 3.1/LV.7 + 7 tiles/LV.5) should sit right near median (42..56%)
-    assert.ok(100 - avgHuman.scores.reaction >= 42 && 100 - avgHuman.scores.reaction <= 56);
-    assert.ok(100 - avgHuman.scores.color >= 42 && 100 - avgHuman.scores.color <= 56);
-    assert.ok(100 - avgHuman.scores.memory >= 42 && 100 - avgHuman.scores.memory <= 56);
-    // 9 tiles should be strong (Top 10..18%), NOT inflated Top 1%
+    // Cautious 590ms effective RT must NEVER slam into Top 99% cliff
+    assert.ok(100 - cautious.scores.reaction <= 82, `590ms Go/No-Go should be <= Top 82%, got Top ${100 - cautious.scores.reaction}%`);
+    // Midpoint human (515ms eff RT + ΔE 3.3/LV.9 + 6 tiles/LV.4) should sit right near median (44..56%)
+    assert.ok(100 - avgHuman.scores.reaction >= 44 && 100 - avgHuman.scores.reaction <= 56);
+    assert.ok(100 - avgHuman.scores.color >= 44 && 100 - avgHuman.scores.color <= 56);
+    assert.ok(100 - avgHuman.scores.memory >= 44 && 100 - avgHuman.scores.memory <= 56);
+    // 9 tiles under harder fast-flash R3 should be strong (Top 4..10%), NOT inflated Top 1%
     const mem9Top = 100 - strongMem.scores.memory;
-    assert.ok(mem9Top >= 10 && mem9Top <= 18, `9 tiles should be Top 10..18%, got Top ${mem9Top}%`);
+    assert.ok(mem9Top >= 4 && mem9Top <= 10, `9 tiles should be Top 4..10%, got Top ${mem9Top}%`);
 
     const dir = path.dirname(fileURLToPath(import.meta.url));
     const appSrc = fs.readFileSync(path.join(dir, '..', 'src', 'app.js'), 'utf8');
@@ -285,28 +287,25 @@ test('N20-11 (v6.1 Strict System-vs-User Hygiene + 1-Shot Reveal + Zero-Download
     }
 });
 
-test('N20-12 (v6.3 Passing-Color 10-Level Round 1 + Visual Intros): Monotonic speeding window, fair touch-time scoring, and visual intro contracts', () => {
-    assert.equal(REFLEX_LEVELS.length, 10);
+test('N20-12 (v6.5 Passing-Color 15-Level Round 1 + Visual Intros): Monotonic speeding window, fair touch-time scoring, and visual intro contracts', () => {
+    assert.equal(REFLEX_LEVELS.length, 15);
     assert.equal(REFLEX_LEVELS[0].level, 1);
-    assert.equal(REFLEX_LEVELS[9].level, 10);
+    assert.equal(REFLEX_LEVELS[14].level, 15);
     for (let i = 1; i < REFLEX_LEVELS.length; i++) {
         assert.ok(REFLEX_LEVELS[i].windowMs < REFLEX_LEVELS[i - 1].windowMs, `LV.${i + 1} catch window must shrink strictly`);
         assert.ok(REFLEX_LEVELS[i].decoyMax < REFLEX_LEVELS[i - 1].decoyMax, `LV.${i + 1} decoy flash speed must increase strictly`);
     }
 
-    // Smooth zero-cliff touch-time + level scoring:
-    // 0 catches -> 840ms; LV.1–3 early fail cannot exploit survivorship bias to look elite; LV.10 -> pure median touch RT!
-    assert.equal(computeReflexReactionMs([], 0, 1000), 840);
-    const lv1Fast = computeReflexReactionMs([250], 1, 880);
-    const lv2Fast = computeReflexReactionMs([250, 270], 2, 770);
-    const lv3Fast = computeReflexReactionMs([340, 340, 340], 3, 675);
-    const lv6Med = computeReflexReactionMs([350, 350, 350, 350, 350, 350], 6, 465);
-    const lv10Pure = computeReflexReactionMs([290, 260, 310, 280, 275, 295, 270, 285, 265, 280], 10, 325);
-    assert.ok(lv1Fast >= 520, `1 lucky LV.1 tap must not look elite (${lv1Fast}ms)`);
-    assert.ok(lv2Fast >= 490, `2 early taps must not look elite (${lv2Fast}ms)`);
+    // Smooth zero-cliff touch-time + level scoring across 15 levels:
+    assert.equal(computeReflexReactionMs([], 0, 760), 840);
+    const lv1Fast = computeReflexReactionMs([250], 1, 690);
+    const lv3Fast = computeReflexReactionMs([340, 340, 340], 3, 575);
+    const lv8Med = computeReflexReactionMs([340, 340, 340, 340, 340, 340, 340, 340], 8, 372);
+    const lv15Pure = computeReflexReactionMs(Array(15).fill(215), 15, 230);
+    assert.ok(lv1Fast >= 500, `1 lucky LV.1 tap must not look elite (${lv1Fast}ms)`);
     assert.ok(lv3Fast >= 520, `LV.3 fail at 340ms must stay below median (${lv3Fast}ms)`);
-    assert.ok(lv1Fast > lv2Fast && lv3Fast > lv6Med && lv6Med > lv10Pure, 'Effective RT must improve smoothly across cleared levels');
-    assert.equal(lv10Pure, 280, 'LV.10 all-clear must equal exact median real touch time');
+    assert.ok(lv1Fast > lv8Med && lv3Fast > lv8Med && lv8Med > lv15Pure, 'Effective RT must improve smoothly across cleared levels');
+    assert.equal(lv15Pure, 215, 'LV.15 all-clear must equal exact median real touch time');
 
     const dir = path.dirname(fileURLToPath(import.meta.url));
     const root = path.join(dir, '..');

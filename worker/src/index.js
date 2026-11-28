@@ -57,7 +57,7 @@ export function validateRunPayload(raw) {
 
     if (!Number.isFinite(rtMs) || rtMs < 100 || rtMs > 1400) return { ok: false, error: 'INVALID_RT' };
     if (!Number.isFinite(bestDeltaE) || bestDeltaE < 0.8 || bestDeltaE > 20.0) return { ok: false, error: 'INVALID_DE' };
-    if (!Number.isFinite(memorySpan) || memorySpan < 0 || memorySpan > 12) return { ok: false, error: 'INVALID_MEM' };
+    if (!Number.isFinite(memorySpan) || memorySpan < 0 || memorySpan > 17) return { ok: false, error: 'INVALID_MEM' };
     if (!Number.isFinite(brainAge) || brainAge < 18 || brainAge > 72) return { ok: false, error: 'INVALID_AGE' };
     if (!Number.isFinite(priorTopPct) || priorTopPct < 1 || priorTopPct > 99) return { ok: false, error: 'INVALID_PRIOR' };
     if (!Number.isFinite(refreshHz) || refreshHz < 45 || refreshHz > 360) return { ok: false, error: 'INVALID_HZ' };

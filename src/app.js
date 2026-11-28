@@ -256,7 +256,7 @@ function scheduleNextReflexTrial() {
         }
     };
 
-    state.r1Timer = setTimeout(runStep, 320 + Math.floor(Math.random() * 200));
+    state.r1Timer = setTimeout(runStep, 240 + Math.floor(Math.random() * 160));
 }
 
 function handleR1Fail(reason, prof = REFLEX_LEVELS[Math.min(state.r1Level, REFLEX_LEVELS.length - 1)]) {
@@ -331,7 +331,7 @@ function handleReflexTrigger() {
             if (!$('screenR1').classList.contains('active')) return;
             if (allCleared) showRoundIntro(2);
             else scheduleNextReflexTrial();
-        }, allCleared ? 640 : 440);
+        }, allCleared ? 640 : 340);
     }
 }
 

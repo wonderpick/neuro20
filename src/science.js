@@ -159,23 +159,28 @@ const A_AXIS_ANCHORS = [
 ];
 
 export const REFLEX_LEVELS = [
-    { level: 1, tier: 'easy', decoyMin: 600, decoyMax: 800, windowMs: 1000 },
-    { level: 2, tier: 'easy', decoyMin: 540, decoyMax: 720, windowMs: 880 },
-    { level: 3, tier: 'normal', decoyMin: 485, decoyMax: 650, windowMs: 770 },
-    { level: 4, tier: 'normal', decoyMin: 435, decoyMax: 585, windowMs: 675 },
-    { level: 5, tier: 'normal', decoyMin: 390, decoyMax: 525, windowMs: 595 },
-    { level: 6, tier: 'hard', decoyMin: 350, decoyMax: 470, windowMs: 525 },
-    { level: 7, tier: 'hard', decoyMin: 315, decoyMax: 420, windowMs: 465 },
-    { level: 8, tier: 'extreme', decoyMin: 280, decoyMax: 375, windowMs: 410 },
-    { level: 9, tier: 'extreme', decoyMin: 250, decoyMax: 335, windowMs: 365 },
-    { level: 10, tier: 'god', decoyMin: 225, decoyMax: 300, windowMs: 325 },
+    { level: 1,  tier: 'easy',    decoyMin: 460, decoyMax: 620, windowMs: 760 },
+    { level: 2,  tier: 'easy',    decoyMin: 425, decoyMax: 575, windowMs: 690 },
+    { level: 3,  tier: 'easy',    decoyMin: 390, decoyMax: 530, windowMs: 630 },
+    { level: 4,  tier: 'normal',  decoyMin: 360, decoyMax: 490, windowMs: 575 },
+    { level: 5,  tier: 'normal',  decoyMin: 330, decoyMax: 450, windowMs: 525 },
+    { level: 6,  tier: 'normal',  decoyMin: 305, decoyMax: 415, windowMs: 480 },
+    { level: 7,  tier: 'hard',    decoyMin: 280, decoyMax: 380, windowMs: 440 },
+    { level: 8,  tier: 'hard',    decoyMin: 258, decoyMax: 350, windowMs: 405 },
+    { level: 9,  tier: 'hard',    decoyMin: 238, decoyMax: 322, windowMs: 372 },
+    { level: 10, tier: 'extreme', decoyMin: 220, decoyMax: 298, windowMs: 342 },
+    { level: 11, tier: 'extreme', decoyMin: 204, decoyMax: 276, windowMs: 315 },
+    { level: 12, tier: 'extreme', decoyMin: 190, decoyMax: 256, windowMs: 290 },
+    { level: 13, tier: 'god',     decoyMin: 176, decoyMax: 238, windowMs: 268 },
+    { level: 14, tier: 'god',     decoyMin: 164, decoyMax: 220, windowMs: 248 },
+    { level: 15, tier: 'god',     decoyMin: 152, decoyMax: 204, windowMs: 230 },
 ];
 
 /**
- * Compute representative effective reaction time (ms) from caught levels in Round 1.
+ * Compute representative effective reaction time (ms) from caught levels in 15-level Round 1.
  * Combines real median touch RT with a smooth, zero-cliff uncaught-level adjustment
- * so early failures (LV.0–4) cannot exploit survivorship bias to look elite while
- * faster real taps ALWAYS beat slower taps at the same cleared level.
+ * so early failures cannot exploit survivorship bias to look elite while faster real
+ * taps ALWAYS beat slower taps at the same cleared level.
  */
 export function computeReflexReactionMs(trials, clearedLevel = trials.length, _failWindowMs = 700) {
     const valid = Array.isArray(trials) ? trials.filter((n) => Number.isFinite(n) && n >= 100) : [];
@@ -183,37 +188,45 @@ export function computeReflexReactionMs(trials, clearedLevel = trials.length, _f
     if (valid.length === 0 || safeLv === 0) return 840;
     const rawMed = median(valid);
     const unreached = REFLEX_LEVELS.length - safeLv;
-    // Smooth power curve: LV.10 -> +0ms, LV.8 -> +28ms, LV.6 -> +81ms, LV.3 -> +194ms, LV.1 -> +286ms
-    const missPenaltyMs = Math.round(Math.pow(unreached, 1.55) * 9.5);
+    // Smooth 15-level curve: LV.15 -> +0ms, LV.12 -> +26ms, LV.8 -> +93ms, LV.4 -> +181ms, LV.1 -> +258ms
+    const missPenaltyMs = Math.round(Math.pow(unreached, 1.48) * 5.2);
     return clamp(Math.round(rawMed + missPenaltyMs), 100, 1200);
 }
 
 export const COLOR_LEVELS = [
-    { level: 1, gridSize: 3, targetDeltaE: 16.0, tier: 'easy', timeSec: 10 },
-    { level: 2, gridSize: 3, targetDeltaE: 12.0, tier: 'easy', timeSec: 10 },
-    { level: 3, gridSize: 4, targetDeltaE: 9.0, tier: 'normal', timeSec: 9 },
-    { level: 4, gridSize: 4, targetDeltaE: 6.8, tier: 'normal', timeSec: 9 },
-    { level: 5, gridSize: 5, targetDeltaE: 5.2, tier: 'normal', timeSec: 9 },
-    { level: 6, gridSize: 5, targetDeltaE: 4.0, tier: 'hard', timeSec: 8 },
-    { level: 7, gridSize: 6, targetDeltaE: 3.1, tier: 'hard', timeSec: 8 },
-    { level: 8, gridSize: 6, targetDeltaE: 2.5, tier: 'hard', timeSec: 8 },
-    { level: 9, gridSize: 7, targetDeltaE: 2.0, tier: 'extreme', timeSec: 8 },
-    { level: 10, gridSize: 7, targetDeltaE: 1.6, tier: 'extreme', timeSec: 7 },
-    { level: 11, gridSize: 8, targetDeltaE: 1.3, tier: 'god', timeSec: 7 },
-    { level: 12, gridSize: 8, targetDeltaE: 1.0, tier: 'god', timeSec: 7 },
+    { level: 1,  gridSize: 3, targetDeltaE: 18.0, tier: 'easy',    timeSec: 11 },
+    { level: 2,  gridSize: 3, targetDeltaE: 14.5, tier: 'easy',    timeSec: 11 },
+    { level: 3,  gridSize: 3, targetDeltaE: 11.5, tier: 'easy',    timeSec: 10 },
+    { level: 4,  gridSize: 4, targetDeltaE: 9.2,  tier: 'normal',  timeSec: 10 },
+    { level: 5,  gridSize: 4, targetDeltaE: 7.4,  tier: 'normal',  timeSec: 10 },
+    { level: 6,  gridSize: 5, targetDeltaE: 6.0,  tier: 'normal',  timeSec: 10 },
+    { level: 7,  gridSize: 5, targetDeltaE: 4.9,  tier: 'hard',    timeSec: 9 },
+    { level: 8,  gridSize: 5, targetDeltaE: 4.0,  tier: 'hard',    timeSec: 9 },
+    { level: 9,  gridSize: 6, targetDeltaE: 3.3,  tier: 'hard',    timeSec: 9 },
+    { level: 10, gridSize: 6, targetDeltaE: 2.7,  tier: 'extreme', timeSec: 9 },
+    { level: 11, gridSize: 7, targetDeltaE: 2.3,  tier: 'extreme', timeSec: 8 },
+    { level: 12, gridSize: 7, targetDeltaE: 1.9,  tier: 'extreme', timeSec: 8 },
+    { level: 13, gridSize: 7, targetDeltaE: 1.6,  tier: 'god',     timeSec: 8 },
+    { level: 14, gridSize: 8, targetDeltaE: 1.4,  tier: 'god',     timeSec: 8 },
+    { level: 15, gridSize: 8, targetDeltaE: 1.2,  tier: 'god',     timeSec: 8 },
 ];
 
 export const MEMORY_LEVELS = [
-    { level: 1, gridSize: 3, span: 3, showMs: 850, recallSec: 5.5, tier: 'easy' },
-    { level: 2, gridSize: 4, span: 4, showMs: 850, recallSec: 6.2, tier: 'easy' },
-    { level: 3, gridSize: 4, span: 5, showMs: 820, recallSec: 6.8, tier: 'normal' },
-    { level: 4, gridSize: 4, span: 6, showMs: 800, recallSec: 7.5, tier: 'normal' },
-    { level: 5, gridSize: 5, span: 7, showMs: 780, recallSec: 8.2, tier: 'hard' },
-    { level: 6, gridSize: 5, span: 8, showMs: 760, recallSec: 8.8, tier: 'hard' },
-    { level: 7, gridSize: 5, span: 9, showMs: 740, recallSec: 9.5, tier: 'extreme' },
-    { level: 8, gridSize: 6, span: 10, showMs: 720, recallSec: 10.2, tier: 'extreme' },
-    { level: 9, gridSize: 6, span: 11, showMs: 700, recallSec: 10.8, tier: 'god' },
-    { level: 10, gridSize: 6, span: 12, showMs: 680, recallSec: 11.5, tier: 'god' },
+    { level: 1,  gridSize: 3, span: 3,  showMs: 720, recallSec: 4.8, tier: 'easy' },
+    { level: 2,  gridSize: 4, span: 4,  showMs: 700, recallSec: 5.2, tier: 'easy' },
+    { level: 3,  gridSize: 4, span: 5,  showMs: 670, recallSec: 5.6, tier: 'easy' },
+    { level: 4,  gridSize: 5, span: 6,  showMs: 640, recallSec: 6.0, tier: 'normal' },
+    { level: 5,  gridSize: 5, span: 7,  showMs: 615, recallSec: 6.4, tier: 'normal' },
+    { level: 6,  gridSize: 5, span: 8,  showMs: 590, recallSec: 6.8, tier: 'normal' },
+    { level: 7,  gridSize: 5, span: 9,  showMs: 565, recallSec: 7.2, tier: 'hard' },
+    { level: 8,  gridSize: 6, span: 10, showMs: 540, recallSec: 7.6, tier: 'hard' },
+    { level: 9,  gridSize: 6, span: 11, showMs: 520, recallSec: 8.0, tier: 'hard' },
+    { level: 10, gridSize: 6, span: 12, showMs: 500, recallSec: 8.4, tier: 'extreme' },
+    { level: 11, gridSize: 6, span: 13, showMs: 480, recallSec: 8.8, tier: 'extreme' },
+    { level: 12, gridSize: 7, span: 14, showMs: 465, recallSec: 9.2, tier: 'extreme' },
+    { level: 13, gridSize: 7, span: 15, showMs: 450, recallSec: 9.6, tier: 'god' },
+    { level: 14, gridSize: 7, span: 16, showMs: 435, recallSec: 10.0, tier: 'god' },
+    { level: 15, gridSize: 7, span: 17, showMs: 420, recallSec: 10.5, tier: 'god' },
 ];
 
 /**
@@ -299,25 +312,23 @@ export function evaluatePerformance({ reactionMs, bestDeltaE, memorySpan, refres
     const safeDe = clamp(!colorFailedLv1 && Number.isFinite(rawDe) && rawDe > 0 ? rawDe : 20.0, 0.8, 20.0);
 
     const rawSpan = Number(memorySpan);
-    const safeSpan = clamp(Number.isFinite(rawSpan) ? Math.round(rawSpan) : 0, 0, 12);
+    const safeSpan = clamp(Number.isFinite(rawSpan) ? Math.round(rawSpan) : 0, 0, 17);
 
     const safeHz = clamp(Number.isFinite(Number(refreshHz)) && Number(refreshHz) > 0 ? Number(refreshHz) : 60, 45, 360);
     // Continuous expected half-frame wait compensation: 500 / refreshHz ms (e.g., 8.3ms @60Hz, 4.2ms @120Hz, 2.1ms @240Hz)
     const hzBias = 500 / safeHz;
     const calibratedRt = Math.max(100, safeRt - hzBias);
 
-    // 1) Round 1 — Shifted Log-Normal 10-Level Passing-Color Go/No-Go Effective RT (real touch RT + smooth unreached-level censoring adjustment)
-    // Calibrated via 100,000-player passing-color Monte-Carlo simulation (t0 = 150ms, shift = 300ms => median ≈ 450ms, sigma_ln = 0.36).
+    // 1) Round 1 — Shifted Log-Normal 15-Level Passing-Color Go/No-Go Effective RT
+    // Calibrated via 100,000-player 15-level passing-color Monte-Carlo simulation (median ≈ 505ms, sigma_ln = 0.31).
     const rtShifted = Math.max(25, calibratedRt - 150);
-    const zRt = clamp((Math.log(300) - Math.log(rtShifted)) / 0.36, -2.5, 2.5);
+    const zRt = clamp((Math.log(355) - Math.log(rtShifted)) / 0.31, -2.5, 2.5);
 
-    // 2) Round 2 — Weber-Fechner log2(ΔE00) Timed Sudden-Death Staircase Color Acuity (modern OLED/Retina calibrated)
-    // Calibrated via 100,000-player staircase simulation (empirical median ≈ ΔE 3.2 / LV.7, log2 SD ≈ 0.84).
-    const zColor = clamp((Math.log2(3.2) - Math.log2(safeDe)) / 0.84, -2.4, 2.4);
+    // 2) Round 2 — Weber-Fechner log2(ΔE00) 15-Level Shade Hunter (slightly smoother ΔE 18 -> 1.2)
+    const zColor = clamp((Math.log2(3.3) - Math.log2(safeDe)) / 0.82, -2.4, 2.4);
 
-    // 3) Round 3 — Empirical Timed Sudden-Death Masked VPT Memory Span (3..12 tiles)
-    // Calibrated via 100,000-player staircase simulation (empirical 1-life median ≈ 6.8 tiles / LV.4.8, SD ≈ 1.95).
-    const zMem = clamp((safeSpan - 6.8) / 1.95, -2.5, 2.5);
+    // 3) Round 3 — Empirical 15-Level Fast-Flash Masked VPT Memory Matrix (3..17 tiles)
+    const zMem = clamp((safeSpan - 6.0) / 1.95, -2.5, 2.5);
 
     const rtScore = Math.round(clamp(normalCdf(zRt) * 100, 1, 99));
     const colorScore = Math.round(clamp(normalCdf(zColor) * 100, 1, 99));
@@ -374,7 +385,7 @@ export function encodeChallenge(result) {
     const a = clamp(Math.round(result.brainAge), 18, 72);
     const rt = clamp(Math.round(result.metrics.reactionMs), 100, 999);
     const de = clamp(Number(result.metrics.bestDeltaE), 0.8, 20).toFixed(1);
-    const sp = clamp(Math.round(result.metrics.memorySpan), 0, 12);
+    const sp = clamp(Math.round(result.metrics.memorySpan), 0, 17);
     return `${a}-${rt}-${de}-${sp}`;
 }
 
@@ -386,7 +397,7 @@ export function decodeChallenge(param) {
     const reactionMs = Number(m[2]);
     const bestDeltaE = Number(m[3]);
     const memorySpan = Number(m[4]);
-    if (brainAge < 18 || brainAge > 72 || reactionMs < 100 || reactionMs > 999 || bestDeltaE < 0.8 || bestDeltaE > 20 || memorySpan > 12) {
+    if (brainAge < 18 || brainAge > 72 || reactionMs < 100 || reactionMs > 999 || bestDeltaE < 0.8 || bestDeltaE > 20 || memorySpan > 17) {
         return null;
     }
     return { brainAge, reactionMs, bestDeltaE, memorySpan };
